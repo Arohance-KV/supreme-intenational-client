@@ -87,6 +87,13 @@ export function commitImportBatch(
 
 const IMAGE_EXTENSIONS = /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i;
 
+// The API rate-limits every route per IP (server generalLimiter: 120 req/min), so a folder of a
+// few hundred images gets 429s part-way through. Those files are waited on and retried instead of
+// failing. ponytail: fixed wait, Retry-After isn't read (the uploaders don't expose headers);
+// 12 x 10s outlasts the 60s window, so a big folder just takes ~1 min per 120 images.
+const RATE_LIMIT_RETRIES = 12;
+const RATE_LIMIT_WAIT_MS = 10_000;
+
 // Bounded worker pool: at most `concurrency` uploads run at once, regardless of how many
 // files are queued. A naive `files.map(uploader)` + `Promise.all` starts every upload
 // simultaneously (no bound at all): this instead keeps `concurrency` workers alive, each
@@ -97,8 +104,21 @@ export async function uploadFolderWith(
   uploader: (f: File) => Promise<string>,
   onProgress: (done: number, total: number) => void,
   concurrency = 6,
+  retryWaitMs = RATE_LIMIT_WAIT_MS,
 ): Promise<{ map: { filename: string; url: string }[]; failed: string[] }> {
   const total = files.length;
+
+  async function uploadWithRetry(file: File): Promise<string> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await uploader(file);
+      } catch (err) {
+        const rateLimited = err instanceof ApiError && err.status === 429;
+        if (!rateLimited || attempt >= RATE_LIMIT_RETRIES) throw err;
+        await new Promise((resolve) => setTimeout(resolve, retryWaitMs));
+      }
+    }
+  }
   const map: { filename: string; url: string }[] = [];
   const failed: string[] = [];
 
@@ -113,7 +133,7 @@ export async function uploadFolderWith(
       if (i >= total) return;
       const file = files[i];
       try {
-        const url = await uploader(file);
+        const url = await uploadWithRetry(file);
         map.push({ filename: file.name, url });
       } catch {
         failed.push(file.name);

@@ -1,4 +1,5 @@
 import { uploadFolderWith } from './bulkImport';
+import { ApiError } from '@/lib/api';
 
 describe('uploadFolderWith', () => {
   it('uploads with bounded concurrency, reports progress, collects failures', async () => {
@@ -58,6 +59,25 @@ describe('uploadFolderWith', () => {
     );
     expect(progress).toEqual([1, 2, 3, 4]);
     expect(res.map.map((m) => m.filename).sort()).toEqual(['h0.jpg', 'h1.jpg', 'h2.jpg', 'h3.jpg']);
+  });
+
+  it('waits and retries uploads the server rate-limited (429), but not other errors', async () => {
+    const files = ['a.jpg', 'b.jpg', 'c.jpg'].map((n) => new File(['x'], n));
+    const calls: Record<string, number> = {};
+    const uploader = async (f: File) => {
+      calls[f.name] = (calls[f.name] ?? 0) + 1;
+      if (f.name === 'a.jpg' && calls[f.name] < 3) throw new ApiError('Too many requests', 429);
+      if (f.name === 'b.jpg') throw new ApiError('Not a valid image', 400);
+      if (f.name === 'c.jpg') throw new ApiError('Too many requests', 429); // never recovers
+      return `url/${f.name}`;
+    };
+    const res = await uploadFolderWith(files, uploader, () => {}, 3, 0);
+
+    expect(res.map).toEqual([{ filename: 'a.jpg', url: 'url/a.jpg' }]);
+    expect(res.failed.sort()).toEqual(['b.jpg', 'c.jpg']);
+    expect(calls['a.jpg']).toBe(3); // two 429s, then success
+    expect(calls['b.jpg']).toBe(1); // other errors fail straight away
+    expect(calls['c.jpg']).toBeGreaterThan(1); // retried, then gives up instead of looping forever
   });
 
   it('returns an empty result for an empty file list without calling the uploader', async () => {
