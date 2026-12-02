@@ -38,7 +38,7 @@ export default function SellerLoginPage() {
     } catch (err) {
       const msg =
         err instanceof ApiError
-          ? (STATUS_MSG[err.message] ?? (mode === 'code' ? 'Invalid or expired code.' : 'Invalid email or password.'))
+          ? (STATUS_MSG[err.message] ?? (mode === 'code' ? err.message || 'Invalid or expired code.' : 'Invalid email or password.'))
           : 'Login failed.';
       setError(msg);
     }
