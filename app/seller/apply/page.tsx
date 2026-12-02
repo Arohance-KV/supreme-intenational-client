@@ -5,6 +5,7 @@ import { ApiError } from '@/lib/api';
 import { useSellerApply } from '@/lib/seller/userAuth';
 import DcWordmark from '@/components/DcWordmark';
 import EmailCodeField from '@/components/EmailCodeField';
+import { isVerificationExpired, VERIFICATION_EXPIRED_MSG } from '@/lib/emailCode';
 
 // Design-system auth styles (see DESIGN_SYSTEM.md).
 import { mesh, card, input, label, primaryBtn, errorBanner } from '@/lib/authStyles';
@@ -21,6 +22,7 @@ export default function SellerApplyPage() {
   });
   const [error, setError] = useState<string | null>(null);
   const [verified, setVerified] = useState(false);
+  const [codeKey, setCodeKey] = useState(0); // bump to remount (reset) the email code field
 
   const set =
     (k: keyof typeof form) =>
@@ -39,6 +41,12 @@ export default function SellerApplyPage() {
         contact: form.contactEmail ? { email: form.contactEmail } : undefined,
       });
     } catch (err) {
+      if (isVerificationExpired(err)) {
+        setCodeKey((k) => k + 1);
+        setVerified(false);
+        setError(VERIFICATION_EXPIRED_MSG);
+        return;
+      }
       setError(err instanceof ApiError ? err.message : 'Application failed. Try again.');
     }
   };
@@ -74,6 +82,7 @@ export default function SellerApplyPage() {
             <input id="businessName" required placeholder="Acme Supplies" value={form.businessName} onChange={set('businessName')} className={input} />
           </div>
           <EmailCodeField
+            key={codeKey}
             portal="seller"
             mode="verify"
             email={form.email}

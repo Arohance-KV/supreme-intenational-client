@@ -1,8 +1,13 @@
 'use client';
 import { useMutation } from '@tanstack/react-query';
-import { apiFetch } from './api';
+import { ApiError, apiFetch } from './api';
 
 export type CodePortal = 'customer' | 'seller' | 'company' | 'employee';
+
+// Signup/apply rejected because the email verification was used up or older than 30 min.
+export const isVerificationExpired = (err: unknown) =>
+  err instanceof ApiError && err.message === 'EMAIL_NOT_VERIFIED';
+export const VERIFICATION_EXPIRED_MSG = 'Your email verification expired. Please verify your email again.';
 
 export function useRequestCode() {
   return useMutation<
