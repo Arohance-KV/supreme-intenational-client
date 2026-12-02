@@ -1,21 +1,25 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useEmployeeLogin } from '@/lib/employee/userAuth';
 import { ApiError } from '@/lib/api';
 import { glass, primaryBtn, input, label, eyebrow, errorBanner } from '@/components/employee/ui';
 import DcWordmark from '@/components/DcWordmark';
+import EmailCodeField from '@/components/EmailCodeField';
+import LoginModeToggle, { type LoginMode } from '@/components/LoginModeToggle';
 
 function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [mode, setMode] = useState<LoginMode>('password');
+  const [code, setCode] = useState('');
 
   const { mutate: login, isPending, error } = useEmployeeLogin();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    login({ email, password });
+    login(mode === 'code' ? { email, code } : { email, password });
   };
 
   return (
@@ -26,40 +30,60 @@ function LoginForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label htmlFor="email" className={label}>
-            Email
-          </label>
-          <input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={input}
-            placeholder="you@example.com"
-          />
-        </div>
+      <LoginModeToggle
+        mode={mode}
+        onChange={(m) => {
+          setMode(m);
+          setCode('');
+        }}
+      />
 
-        <div>
-          <label htmlFor="password" className={label}>
-            Password
-          </label>
-          <input
-            id="password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={input}
-            placeholder="••••••••"
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {mode === 'code' ? (
+          <EmailCodeField
+            portal="employee"
+            mode="login"
+            email={email}
+            onEmailChange={setEmail}
+            onCodeChange={setCode}
           />
-        </div>
+        ) : (
+          <>
+            <div>
+              <label htmlFor="email" className={label}>
+                Email
+              </label>
+              <input
+                id="email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={input}
+                placeholder="you@example.com"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="password" className={label}>
+                Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={input}
+                placeholder="••••••••"
+              />
+            </div>
+          </>
+        )}
 
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || (mode === 'code' && !/^\d{6}$/.test(code))}
           className={`${primaryBtn} w-full py-2.5`}
         >
           {isPending ? 'Signing in…' : 'Sign in'}
@@ -94,9 +118,7 @@ export default function EmployeeLoginPage() {
         <p className="text-sm text-slate mb-6">
           Enter your credentials to access the employee portal.
         </p>
-        <Suspense>
-          <LoginForm />
-        </Suspense>
+        <LoginForm />
       </div>
     </div>
   );

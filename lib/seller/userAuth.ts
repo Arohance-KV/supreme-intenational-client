@@ -21,7 +21,7 @@ export function useSellerApply() {
 
 export function useSellerLogin() {
   return useMutation({
-    mutationFn: (body: { email: string; password: string }) =>
+    mutationFn: (body: { email: string; password: string } | { email: string; code: string }) =>
       apiFetch<{ accessToken: string }>('/auth/seller/login', { method: 'POST', body, ...T }),
   });
 }

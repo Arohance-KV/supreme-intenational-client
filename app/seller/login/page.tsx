@@ -6,6 +6,8 @@ import { ApiError } from '@/lib/api';
 import { useSellerLogin } from '@/lib/seller/userAuth';
 import { useSellerAuth } from '@/lib/seller/auth';
 import DcWordmark from '@/components/DcWordmark';
+import EmailCodeField from '@/components/EmailCodeField';
+import LoginModeToggle, { type LoginMode } from '@/components/LoginModeToggle';
 
 // Design-system auth styles (see DESIGN_SYSTEM.md).
 import { mesh, card, input, label, primaryBtn, errorBanner } from '@/lib/authStyles';
@@ -22,19 +24,21 @@ export default function SellerLoginPage() {
   const loginMut = useSellerLogin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [mode, setMode] = useState<LoginMode>('password');
+  const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     try {
-      const { accessToken } = await loginMut.mutateAsync({ email, password });
+      const { accessToken } = await loginMut.mutateAsync(mode === 'code' ? { email, code } : { email, password });
       login(accessToken);
       router.replace('/seller');
     } catch (err) {
       const msg =
         err instanceof ApiError
-          ? (STATUS_MSG[err.message] ?? 'Invalid email or password.')
+          ? (STATUS_MSG[err.message] ?? (mode === 'code' ? 'Invalid or expired code.' : 'Invalid email or password.'))
           : 'Login failed.';
       setError(msg);
     }
@@ -48,33 +52,53 @@ export default function SellerLoginPage() {
         <h1 className="mb-2 mt-1 text-2xl font-extrabold tracking-[-.02em] text-ink">Seller Sign in</h1>
         <p className="mb-6 text-sm text-slate">Access your storefront, products and payouts.</p>
 
+        <LoginModeToggle
+          mode={mode}
+          onChange={(m) => {
+            setMode(m);
+            setCode('');
+          }}
+        />
+
         <form onSubmit={onSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="email" className={label}>Email</label>
-            <input
-              id="email"
-              type="email"
-              required
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={input}
+          {mode === 'code' ? (
+            <EmailCodeField
+              portal="seller"
+              mode="login"
+              email={email}
+              onEmailChange={setEmail}
+              onCodeChange={setCode}
             />
-          </div>
-          <div>
-            <label htmlFor="password" className={label}>Password</label>
-            <input
-              id="password"
-              type="password"
-              required
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={input}
-            />
-          </div>
+          ) : (
+            <>
+            <div>
+              <label htmlFor="email" className={label}>Email</label>
+              <input
+                id="email"
+                type="email"
+                required
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={input}
+              />
+            </div>
+            <div>
+              <label htmlFor="password" className={label}>Password</label>
+              <input
+                id="password"
+                type="password"
+                required
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={input}
+              />
+            </div>
+            </>
+          )}
           {error && <div className={errorBanner}>{error}</div>}
-          <button type="submit" disabled={loginMut.isPending} className={primaryBtn}>
+          <button type="submit" disabled={loginMut.isPending || (mode === 'code' && !/^\d{6}$/.test(code))} className={primaryBtn}>
             {loginMut.isPending ? 'Signing in…' : 'Sign in'}
           </button>
         </form>

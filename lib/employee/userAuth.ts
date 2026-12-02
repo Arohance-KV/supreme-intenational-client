@@ -10,7 +10,7 @@ export function useEmployeeLogin() {
   const { login } = useEmployeeAuth();
   const router = useRouter();
   return useMutation({
-    mutationFn: (body: { email: string; password: string }) =>
+    mutationFn: (body: { email: string; password: string } | { email: string; code: string }) =>
       apiFetch<AuthResponse>('/auth/employee/login', { method: 'POST', body, tokenKey: 'employeeToken' }),
     onSuccess: (data) => { login(data.accessToken); router.push('/employee'); },
   });

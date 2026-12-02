@@ -10,7 +10,7 @@ export function useCompanyLogin() {
   const { login } = useCompanyAuth();
   const router = useRouter();
   return useMutation({
-    mutationFn: (body: { email: string; password: string }) =>
+    mutationFn: (body: { email: string; password: string } | { email: string; code: string }) =>
       apiFetch<AuthResponse>('/auth/company/login', { method: 'POST', body, tokenKey: 'companyToken' }),
     onSuccess: (data) => { login(data.accessToken); router.push('/company'); },
   });

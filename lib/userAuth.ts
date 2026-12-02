@@ -5,10 +5,7 @@ import { useRouter } from 'next/navigation';
 import { apiFetch } from './api';
 import { useAuth } from './auth';
 
-interface LoginBody {
-  email: string;
-  password: string;
-}
+type LoginBody = { email: string; password: string } | { email: string; code: string };
 
 interface SignupBody {
   firstName: string;
