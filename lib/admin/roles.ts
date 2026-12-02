@@ -8,7 +8,7 @@ const SEES_ALL: Role[] = ['admin', 'superAdmin'];
 
 // Admin/security sections the read-only BACKEND team may not view (mirror of the server's
 // BACKEND_DENIED in adminSectionAccess.middleware.ts).
-const BACKEND_DENIED = ['/admin/users', '/admin/points-proposals', '/admin/assignments', '/admin/generate', '/admin/careers', '/admin/approvals'];
+const BACKEND_DENIED = ['/admin/users', '/admin/points-proposals', '/admin/assignments', '/admin/generate', '/admin/careers', '/admin/approvals', '/admin/login-codes'];
 
 // Which roles may open each admin path. Anything not listed is general-operator only.
 // Paths use startsWith matching so sub-routes inherit their section's access.
@@ -27,11 +27,14 @@ const ACCESS: { prefix: string; roles: Role[] }[] = [
   { prefix: '/admin/assignments', roles: [] }, // superAdmin only: Q&E assignment
   { prefix: '/admin/careers', roles: [] }, // superAdmin only
   { prefix: '/admin/generate', roles: [] }, // superAdmin only: catalogue/quotation generator
+  { prefix: '/admin/login-codes', roles: [] }, // superAdmin only: OTP codes open any account
   { prefix: '/admin/settings', roles: ['sales', 'marketing', 'finance'] }, // own profile: everyone
 ];
 
 export function canAccess(role: Role | undefined, path: string): boolean {
   if (!role) return false;
+  // Login codes open any account, so even general admins are shut out.
+  if (path === '/admin/login-codes' || path.startsWith('/admin/login-codes/')) return role === 'superAdmin';
   if (SEES_ALL.includes(role)) return true;
   // Backend team: view everything except the admin/security sections (read-only is
   // enforced server-side; this only decides nav visibility).

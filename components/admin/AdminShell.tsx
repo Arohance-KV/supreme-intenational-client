@@ -73,6 +73,7 @@ const NAV: NavEntry[] = [
     items: [
       { label: 'Settings', href: '/admin/settings' },
       { label: 'User Management', href: '/admin/users' },
+      { label: 'Login Codes', href: '/admin/login-codes' },
     ],
   },
 ];
@@ -115,6 +116,7 @@ const ICON: Record<string, string> = {
   '/admin/enquiries': '💬',
   '/admin/careers': '💼',
   '/admin/users': '🔑',
+  '/admin/login-codes': '🔐',
   '/admin/settings': '⚙️',
 };
 
