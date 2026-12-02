@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { errorBanner, input, label } from '@/lib/authStyles';
 import { useRequestCode, useVerifySignupCode, type CodePortal } from '@/lib/emailCode';
 
@@ -27,10 +27,18 @@ export default function EmailCodeField({
 }: Props) {
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
-  const [verified, setVerified] = useState(false);
+  const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const request = useRequestCode();
   const verify = useVerifySignupCode();
+  const verified = verifiedEmail !== null && verifiedEmail === email.trim();
+
+  // Tell the parent when a verified email stops matching (e.g. autofill / form restore).
+  const wasVerified = useRef(false);
+  useEffect(() => {
+    if (wasVerified.current && !verified) onVerifiedChange?.(false);
+    wasVerified.current = verified;
+  }, [verified, onVerifiedChange]);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -60,7 +68,7 @@ export default function EmailCodeField({
       { email: email.trim(), portal: portal as 'customer' | 'seller', code },
       {
         onSuccess: () => {
-          setVerified(true);
+          setVerifiedEmail(email.trim());
           onVerifiedChange?.(true);
         },
       },
@@ -68,13 +76,12 @@ export default function EmailCodeField({
 
   const reset = () => {
     setSent(false);
-    setVerified(false);
+    setVerifiedEmail(null);
     setCode('');
     setWait(0);
     request.reset();
     verify.reset();
     onCodeChange?.('');
-    onVerifiedChange?.(false);
   };
 
   const error = request.error?.message ?? verify.error?.message;
@@ -95,7 +102,10 @@ export default function EmailCodeField({
             className={input}
             value={email}
             readOnly={verified}
-            onChange={(e) => onEmailChange(e.target.value)}
+            onChange={(e) => {
+              if (sent) reset();
+              onEmailChange(e.target.value);
+            }}
           />
           {!verified && (
             <button
