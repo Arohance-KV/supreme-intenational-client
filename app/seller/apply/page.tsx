@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ApiError } from '@/lib/api';
 import { useSellerApply } from '@/lib/seller/userAuth';
 import DcWordmark from '@/components/DcWordmark';
+import EmailCodeField from '@/components/EmailCodeField';
 
 // Design-system auth styles (see DESIGN_SYSTEM.md).
 import { mesh, card, input, label, primaryBtn, errorBanner } from '@/lib/authStyles';
@@ -19,6 +20,7 @@ export default function SellerApplyPage() {
     description: '',
   });
   const [error, setError] = useState<string | null>(null);
+  const [verified, setVerified] = useState(false);
 
   const set =
     (k: keyof typeof form) =>
@@ -71,10 +73,13 @@ export default function SellerApplyPage() {
             <label htmlFor="businessName" className={label}>Business name</label>
             <input id="businessName" required placeholder="Acme Supplies" value={form.businessName} onChange={set('businessName')} className={input} />
           </div>
-          <div>
-            <label htmlFor="email" className={label}>Login email</label>
-            <input id="email" type="email" required placeholder="you@example.com" value={form.email} onChange={set('email')} className={input} />
-          </div>
+          <EmailCodeField
+            portal="seller"
+            mode="verify"
+            email={form.email}
+            onEmailChange={(email) => setForm((prev) => ({ ...prev, email }))}
+            onVerifiedChange={setVerified}
+          />
           <div>
             <label htmlFor="password" className={label}>Password <span className={optional}>(min 8 characters)</span></label>
             <input id="password" type="password" required minLength={8} placeholder="••••••••" value={form.password} onChange={set('password')} className={input} />
@@ -88,7 +93,8 @@ export default function SellerApplyPage() {
             <textarea id="description" placeholder="Tell us about your business…" value={form.description} onChange={set('description')} rows={3} className={`${input} resize-none`} />
           </div>
           {error && <div className={errorBanner}>{error}</div>}
-          <button type="submit" disabled={apply.isPending} className={primaryBtn}>
+          {!verified && <p className="text-xs text-slate">Verify your email to continue</p>}
+          <button type="submit" disabled={!verified || apply.isPending} className={primaryBtn}>
             {apply.isPending ? 'Submitting…' : 'Submit application'}
           </button>
         </form>

@@ -2,7 +2,6 @@
 
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import { useLogin } from '@/lib/userAuth';
 import { ApiError } from '@/lib/api';
 import DcWordmark from '@/components/DcWordmark';
@@ -13,8 +12,6 @@ import { mesh, card, input, label, primaryBtn, errorBanner } from '@/lib/authSty
 function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const searchParams = useSearchParams();
-  const message = searchParams.get('message');
 
   const { mutate: login, isPending, error } = useLogin();
 
@@ -25,12 +22,6 @@ function LoginForm() {
 
   return (
     <>
-      {message === 'verify-email' && (
-        <div className="mb-4 p-3 rounded-[13px] bg-[rgba(42,43,106,.08)] border border-[rgba(42,43,106,.2)] text-indigo text-sm">
-          Account created! Please check your email to verify your address, then log in.
-        </div>
-      )}
-
       {error && (
         <div className={`mb-4 ${errorBanner}`}>
           {error instanceof ApiError ? error.message : 'Something went wrong. Please try again.'}

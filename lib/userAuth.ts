@@ -76,19 +76,14 @@ export function useSignup() {
     mutationFn: (body: SignupBody) =>
       apiFetch<AuthResponse>('/auth/signup', { method: 'POST', body }),
     onSuccess: async (data) => {
-      if (data?.accessToken) {
-        login(data.accessToken);
-        try {
-          await apiFetch('/cart/merge', { method: 'POST' });
-        } catch {
-          // ignore cart merge errors
-        }
-        queryClient.invalidateQueries({ queryKey: ['cart'] });
-        router.push('/');
-      } else {
-        // email verification required before login
-        router.push('/login?message=verify-email');
+      login(data.accessToken);
+      try {
+        await apiFetch('/cart/merge', { method: 'POST' });
+      } catch {
+        // ignore cart merge errors
       }
+      queryClient.invalidateQueries({ queryKey: ['cart'] });
+      router.push('/');
     },
   });
 }

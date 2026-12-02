@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSignup } from '@/lib/userAuth';
 import { ApiError } from '@/lib/api';
 import DcWordmark from '@/components/DcWordmark';
+import EmailCodeField from '@/components/EmailCodeField';
 
 // Design-system auth styles (see DESIGN_SYSTEM.md). Mirrors /login.
 import { mesh, card, input, label, primaryBtn, errorBanner } from '@/lib/authStyles';
@@ -19,6 +20,7 @@ export default function SignupPage() {
     phoneNumber: '',
   });
 
+  const [verified, setVerified] = useState(false);
   const { mutate: signup, isPending, error } = useSignup();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -67,10 +69,13 @@ export default function SignupPage() {
             </div>
           </div>
 
-          <div>
-            <label htmlFor="email" className={label}>Email</label>
-            <input id="email" name="email" type="email" required value={form.email} onChange={handleChange} className={input} placeholder="you@example.com" />
-          </div>
+          <EmailCodeField
+            portal="customer"
+            mode="verify"
+            email={form.email}
+            onEmailChange={(email) => setForm((prev) => ({ ...prev, email }))}
+            onVerifiedChange={setVerified}
+          />
 
           <div>
             <label htmlFor="password" className={label}>Password</label>
@@ -88,7 +93,8 @@ export default function SignupPage() {
             </div>
           </div>
 
-          <button type="submit" disabled={isPending} className={primaryBtn}>
+          {!verified && <p className="text-xs text-slate">Verify your email to continue</p>}
+          <button type="submit" disabled={!verified || isPending} className={primaryBtn}>
             {isPending ? 'Creating account…' : 'Create account'}
           </button>
         </form>
