@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,6 +13,7 @@ import { useProfile } from '@/lib/userAuth';
 import { useGenerateQuotation } from '@/lib/quotation';
 import { glass, input, eyebrow } from '@/components/employee/ui';
 import CartItemRow from '@/components/CartItemRow';
+import GenerateCatalogueModal from '@/components/GenerateCatalogueModal';
 
 // Indian-grouped whole-rupee headline (matches the reference: ₹3,39,000).
 const inr0 = (n: number) =>
@@ -39,6 +40,7 @@ export default function QuotationCartView({ cart, mutations }: Props) {
   const [notes, setNotes] = useState('');
   const [genError, setGenError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [catalogueOpen, setCatalogueOpen] = useState(false);
 
   const totalUnits = useMemo(() => cart.items.reduce((s, i) => s + i.qty, 0), [cart.items]);
 
@@ -219,12 +221,33 @@ export default function QuotationCartView({ cart, mutations }: Props) {
             </Link>
           )}
 
+          {/* Catalogue needs only a login, no B2B/sales-rep/approval gate like the quotation. */}
+          {isLoggedIn && (
+            <button
+              onClick={() => setCatalogueOpen(true)}
+              className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-[13px] border border-line bg-white/70 px-4 py-3.5 text-sm font-bold text-indigo transition-colors hover:bg-white"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 4H7a2 2 0 01-2-2V6a2 2 0 012-2h7l5 5v11a2 2 0 01-2 2z" />
+              </svg>
+              Generate Catalogue
+            </button>
+          )}
+
           <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[rgba(23,155,142,.2)] bg-[rgba(23,155,142,.08)] px-3.5 py-3">
             <span className="text-sm">✓</span>
             <div className="text-xs leading-relaxed text-[#127d72]">Every quotation is reviewed by Supreme&apos;s team, we confirm pricing and email your approved PDF.</div>
           </div>
         </div>
       </div>
+
+      {/* Outside the glass card: its backdrop-filter would trap the fixed overlay.
+          Suspense: the modal reads useSearchParams and /cart is a static page. */}
+      {isLoggedIn && (
+        <Suspense fallback={null}>
+          <GenerateCatalogueModal open={catalogueOpen} onClose={() => setCatalogueOpen(false)} cartCount={cart.itemCount} />
+        </Suspense>
+      )}
     </main>
   );
 }

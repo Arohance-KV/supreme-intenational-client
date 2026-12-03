@@ -29,7 +29,9 @@ const OPTION_LABELS: { key: keyof CatalogueOptions; label: string }[] = [
   { key: 'showTentativePrice', label: 'Show tentative price' },
 ];
 
-export default function GenerateCatalogueModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+// cartCount set → catalogue of the current cart (source 'cart'); otherwise of the URL filters.
+export default function GenerateCatalogueModal({ open, onClose, cartCount }: { open: boolean; onClose: () => void; cartCount?: number }) {
+  const fromCart = cartCount !== undefined;
   const searchParams = useSearchParams();
   const [options, setOptions] = useState<CatalogueOptions>({
     productCodes: true,
@@ -76,15 +78,19 @@ export default function GenerateCatalogueModal({ open, onClose }: { open: boolea
   const { data: countData } = useQuery({
     queryKey: ['catalogue-count', countQs],
     queryFn: () => apiFetch<{ pagination: { total: number } }>(`/catalog/products?${countQs}`),
-    enabled: open,
+    enabled: open && !fromCart,
     staleTime: 60_000,
   });
-  const count = countData?.pagination.total;
-  const overLimit = count !== undefined && count > 100;
+  const count = fromCart ? cartCount : countData?.pagination.total;
+  // The 100-product cap applies to filter catalogues only (server doesn't cap the cart).
+  const overLimit = !fromCart && count !== undefined && count > 100;
 
   const generate = useMutation<GenerateResult>({
     mutationFn: () =>
-      apiFetch<GenerateResult>('/catalogues', { method: 'POST', body: { source: 'filters', filters, options } }),
+      apiFetch<GenerateResult>('/catalogues', {
+        method: 'POST',
+        body: fromCart ? { source: 'cart', options } : { source: 'filters', filters, options },
+      }),
   });
 
   const run = async (mode: 'download' | 'email') => {
@@ -134,9 +140,11 @@ export default function GenerateCatalogueModal({ open, onClose }: { open: boolea
         <div className="grid gap-7 px-7 py-6 md:grid-cols-2">
           {/* Left: filters + options */}
           <div>
-            <p className="font-jbmono mb-2.5 text-[11px] uppercase tracking-[.14em] text-muted">Selected filters</p>
+            <p className="font-jbmono mb-2.5 text-[11px] uppercase tracking-[.14em] text-muted">{fromCart ? 'Source' : 'Selected filters'}</p>
             <div className="mb-6 flex flex-wrap gap-2">
-              {chips.length === 0 ? (
+              {fromCart ? (
+                <span className="rounded-full border border-line bg-white/70 px-3 py-1 text-[13px] font-medium text-indigo">Your cart</span>
+              ) : chips.length === 0 ? (
                 <span className="text-sm text-muted">No filters, full catalogue</span>
               ) : (
                 chips.map((c, i) => (
