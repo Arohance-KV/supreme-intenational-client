@@ -74,12 +74,15 @@ function GenerateInner() {
 
   const [selMeta, setSelMeta] = useState<Map<string, SelMeta>>(new Map());
   const [variants, setVariants] = useState<Map<string, VariantRow[]>>(new Map());
+  // Offer price override per product, as typed ('' = keep the product's current price).
+  const [prices, setPrices] = useState<Map<string, string>>(new Map());
 
   const toggle = (id: string) => {
     if (selected.has(id)) {
       setSelected((prev) => { const next = new Set(prev); next.delete(id); return next; });
       setSelMeta((m) => { const n = new Map(m); n.delete(id); return n; });
       setVariants((v) => { const n = new Map(v); n.delete(id); return n; });
+      setPrices((v) => { const n = new Map(v); n.delete(id); return n; });
     } else if (selected.size < MAX_SELECT) {
       setSelected((prev) => new Set(prev).add(id));
       const p = products.find((x) => x._id === id);
@@ -92,6 +95,7 @@ function GenerateInner() {
       setSelected((prev) => { const next = new Set(prev); products.forEach((p) => next.delete(p._id)); return next; });
       setSelMeta((m) => { const n = new Map(m); products.forEach((p) => n.delete(p._id)); return n; });
       setVariants((v) => { const n = new Map(v); products.forEach((p) => n.delete(p._id)); return n; });
+      setPrices((v) => { const n = new Map(v); products.forEach((p) => n.delete(p._id)); return n; });
     } else {
       setSelected((prev) => {
         const next = new Set(prev);
@@ -153,6 +157,16 @@ function GenerateInner() {
     return out;
   }, [variants, selected]);
 
+  const cleanPrices = useMemo<Record<string, number>>(() => {
+    const out: Record<string, number> = {};
+    for (const [id, raw] of prices) {
+      const v = raw.trim();
+      const n = Number(v);
+      if (selected.has(id) && v !== '' && Number.isFinite(n) && n >= 0) out[id] = n;
+    }
+    return out;
+  }, [prices, selected]);
+
   // ── Sales contact printed on the doc next to the office number ──────────────
   const usersQ = useAdminUsers();
   const salesUsers = useMemo(() => (usersQ.data ?? []).filter((u) => u.role === 'sales' && u.isActive), [usersQ.data]);
@@ -169,7 +183,7 @@ function GenerateInner() {
 
   const run = async (kind: 'Catalogue' | 'Quotation') => {
     setResult(null);
-    const body = { productIds, charges: cleanCharges, variants: cleanVariants, salesContactId: salesContactId || undefined };
+    const body = { productIds, charges: cleanCharges, variants: cleanVariants, prices: cleanPrices, salesContactId: salesContactId || undefined };
     const r = kind === 'Catalogue'
       ? await genCatalogue.mutateAsync(body)
       : await genQuotation.mutateAsync(body);
@@ -212,7 +226,7 @@ function GenerateInner() {
               <span className="font-semibold text-indigo">{selected.size}</span> selected
               {selected.size >= MAX_SELECT && <span className="ml-1 text-[#e0524d]">(max {MAX_SELECT})</span>}
               {selected.size > 0 && (
-                <button onClick={() => { setSelected(new Set()); setSelMeta(new Map()); setVariants(new Map()); }} className="ml-3 text-xs text-slate underline hover:text-ink">
+                <button onClick={() => { setSelected(new Set()); setSelMeta(new Map()); setVariants(new Map()); setPrices(new Map()); }} className="ml-3 text-xs text-slate underline hover:text-ink">
                   Clear
                 </button>
               )}
@@ -270,8 +284,9 @@ function GenerateInner() {
           <section className={`rounded-[20px] ${GLASS} p-5`}>
             <h2 className="text-sm font-bold text-ink">Selected products · pricing</h2>
             <p className="mt-1 text-xs text-muted">
-              Add variant prices for a product (e.g. “Without handle ₹90”). A product with variants shows only
-              those prices, its default price and the charges below don’t apply to it.
+              Offer price changes a product’s price on this document only (blank = current price). Add variant
+              prices for a product (e.g. “Without handle ₹90”). A product with variants shows only those prices,
+              and the charges below don’t apply to it.
             </p>
 
             {selected.size === 0 && <p className="mt-3 text-xs text-slate">No products selected yet.</p>}
@@ -292,9 +307,23 @@ function GenerateInner() {
                       <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{meta?.name ?? id}</span>
                     </div>
 
-                    {rows.length === 0 && (
-                      <p className="mt-1.5 pl-9 text-xs text-slate">Default pricing{inr(meta?.minPrice) !== '—' ? ` · ${inr(meta?.minPrice)}` : ''}.</p>
-                    )}
+                    <div className="mt-2 flex items-center gap-2 pl-9">
+                      <label htmlFor={`offer-${id}`} className="flex-1 text-xs text-slate">Offer price</label>
+                      <div className="relative w-24 flex-none">
+                        <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted">₹</span>
+                        <input
+                          id={`offer-${id}`}
+                          value={prices.get(id) ?? ''}
+                          onChange={(e) => {
+                            const v = e.target.value.replace(/[^\d.]/g, '');
+                            setPrices((m) => new Map(m).set(id, v));
+                          }}
+                          inputMode="decimal"
+                          placeholder={meta?.minPrice != null ? String(meta.minPrice) : ''}
+                          className="w-full rounded-lg border border-line bg-white/70 py-1.5 pl-6 pr-2 text-sm focus:border-accent focus:outline-none"
+                        />
+                      </div>
+                    </div>
 
                     <div className="mt-2 space-y-2">
                       {rows.map((r, i) => (
@@ -334,7 +363,7 @@ function GenerateInner() {
               <h2 className="text-sm font-bold text-ink">Additional charges</h2>
               <button onClick={addCharge} className="text-xs font-semibold text-indigo hover:underline">+ Add</button>
             </div>
-            <p className="mt-1 text-xs text-muted">Shown per product as a separate line, not added to the product price (e.g. “Printing: ₹100 + GST”). Products with variant prices ignore these.</p>
+            <p className="mt-1 text-xs text-muted">Per unit. Quotations add each charge as its own row (charge × qty, with GST) to the total. Catalogues show it as a separate line (e.g. “Printing: ₹100 + GST”). Products with variant prices ignore these.</p>
 
             <div className="mt-3 space-y-3">
               {charges.length === 0 && <p className="text-xs text-slate">No charges, plain pricing.</p>}

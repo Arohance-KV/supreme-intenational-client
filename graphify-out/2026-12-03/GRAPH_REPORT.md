@@ -1,17 +1,17 @@
 # Graph Report - client  (2026-12-03)
 
 ## Corpus Check
-- 267 files · ~186,472 words
+- 267 files · ~186,607 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 1, .ico 1, .css 1)
 
 ## Summary
-- 1797 nodes · 4859 edges · 83 communities (72 shown, 11 thin omitted)
+- 1797 nodes · 4862 edges · 83 communities (72 shown, 11 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 37 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f811f86f`
+- Built from commit: `f8844ade`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -418,7 +418,7 @@ Nodes (3): Deploy on Vercel, Getting Started, Learn More
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `react` to `companies/[id]/page.tsx`, `marketing/page.tsx`, `BulkImportWizard.tsx`, `admin/dashboard.ts`, `assignments/page.tsx`, `sellers/[id]/page.tsx`, `admin/products.ts`, `checkout/page.tsx`, `package.json`, `enquiries/page.tsx`, `admin/payouts/page.tsx`, `app/page.tsx`, `admin/submissions/[id]/page.tsx`, `admin/orders.ts`, `company/page.tsx`, `lib/api.ts`, `reviews/page.tsx`, `adminFetch`, `users/page.tsx`, `useAdminProfile`, `account/page.tsx`, `leads/page.tsx`, `blogs/[id]/page.tsx`, `taxonomy.ts`, `coupons/page.tsx`, `employee/catalog.ts`, `apiFetch`, `company/quotations/page.tsx`, `company/products/page.tsx`, `SubmissionForm.tsx`, `app/products/[slug]/page.tsx`, `QuotationCartView.tsx`, `seller/submissions.ts`, `seller/products.ts`, `fmtDate`, `approvals/page.tsx`, `StatusChip`, `ConfirmDialog.tsx`, `quotations/[id]/page.tsx`, `seller/support.ts`, `@tanstack/react-query`, `CreateProductModal.tsx`, `useConfirm`, `admin/support/page.tsx`, `otp.ts`, `lib/catalog.ts`, `companies/page.tsx`, `admin/api.ts`, `admin/quotations/page.tsx`, `DcFooter`, `generate/page.tsx`, `PortalBrandingSection.tsx`, `employee/products/[slug]/page.tsx`?**
-  _High betweenness centrality (0.206) - this node is a cross-community bridge._
+  _High betweenness centrality (0.205) - this node is a cross-community bridge._
 - **Why does `next` connect `react` to `companies/[id]/page.tsx`, `sellers/[id]/page.tsx`, `admin/products.ts`, `checkout/page.tsx`, `package.json`, `admin/payouts/page.tsx`, `app/page.tsx`, `admin/submissions/[id]/page.tsx`, `admin/orders.ts`, `lib/api.ts`, `reviews/page.tsx`, `useAdminProfile`, `account/page.tsx`, `leads/page.tsx`, `blogs/[id]/page.tsx`, `company/products/page.tsx`, `SubmissionForm.tsx`, `app/products/[slug]/page.tsx`, `QuotationCartView.tsx`, `seller/submissions.ts`, `seller/products.ts`, `fmtDate`, `about/page.tsx`, `StatusChip`, `ui.ts`, `quotations/[id]/page.tsx`, `@tanstack/react-query`, `CreateProductModal.tsx`, `useConfirm`, `lib/catalog.ts`, `companies/page.tsx`, `admin/quotations/page.tsx`, `DcFooter`, `generate/page.tsx`, `PortalBrandingSection.tsx`, `employee/products/[slug]/page.tsx`?**
   _High betweenness centrality (0.124) - this node is a cross-community bridge._
 - **Why does `@tanstack/react-query` connect `@tanstack/react-query` to `marketing/page.tsx`, `admin/dashboard.ts`, `assignments/page.tsx`, `sellers/[id]/page.tsx`, `admin/products.ts`, `checkout/page.tsx`, `package.json`, `admin/payouts/page.tsx`, `admin/submissions/[id]/page.tsx`, `enquiries.ts`, `admin/orders.ts`, `company/page.tsx`, `lib/api.ts`, `reviews/page.tsx`, `adminFetch`, `users/page.tsx`, `useAdminProfile`, `account/page.tsx`, `react`, `blogs/[id]/page.tsx`, `taxonomy.ts`, `coupons/page.tsx`, `employee/catalog.ts`, `apiFetch`, `company/quotations/page.tsx`, `company/products/page.tsx`, `SubmissionForm.tsx`, `QuotationCartView.tsx`, `seller/submissions.ts`, `seller/products.ts`, `approvals/page.tsx`, `StatusChip`, `seller/support.ts`, `useConfirm`, `admin/support/page.tsx`, `otp.ts`, `lib/catalog.ts`, `admin/api.ts`, `companies.ts`, `seller/payouts.ts`, `performance.ts`, `generate/page.tsx`, `employee/products/[slug]/page.tsx`?**

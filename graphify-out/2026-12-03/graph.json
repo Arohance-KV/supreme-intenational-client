@@ -4239,7 +4239,7 @@
       "file_type": "code",
       "norm_label": "chargerow",
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L26"
+      "source_location": "L27"
     },
     {
       "id": "components_filters_attribute",
@@ -4304,7 +4304,7 @@
       "file_type": "code",
       "norm_label": "catalogueresult",
       "source_file": "lib/admin/generate.ts",
-      "source_location": "L26"
+      "source_location": "L27"
     },
     {
       "id": "lib_admin_generate_generatebody",
@@ -4343,7 +4343,7 @@
       "file_type": "code",
       "norm_label": "quotationresult",
       "source_file": "lib/admin/generate.ts",
-      "source_location": "L31"
+      "source_location": "L32"
     },
     {
       "id": "app_employee_checkout_page_fieldprops",
@@ -14157,7 +14157,7 @@
       "file_type": "code",
       "norm_label": "generatedocspage()",
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L413"
+      "source_location": "L436"
     },
     {
       "id": "app_admin_generate_page_generateinner",
@@ -14169,7 +14169,7 @@
       "file_type": "code",
       "norm_label": "generateinner()",
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L28"
+      "source_location": "L29"
     },
     {
       "id": "app_admin_generate_page_generateinner_gopage",
@@ -14181,7 +14181,7 @@
       "file_type": "code",
       "norm_label": "gopage()",
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L47"
+      "source_location": "L48"
     },
     {
       "id": "app_admin_generate_page_inr",
@@ -14193,7 +14193,7 @@
       "file_type": "code",
       "norm_label": "inr()",
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L22"
+      "source_location": "L23"
     },
     {
       "id": "components_filters_filters",
@@ -14289,7 +14289,7 @@
       "file_type": "code",
       "norm_label": "useadmingeneratecatalogue()",
       "source_file": "lib/admin/generate.ts",
-      "source_location": "L36"
+      "source_location": "L37"
     },
     {
       "id": "lib_admin_generate_useadmingeneratequotation",
@@ -14301,7 +14301,7 @@
       "file_type": "code",
       "norm_label": "useadmingeneratequotation()",
       "source_file": "lib/admin/generate.ts",
-      "source_location": "L43"
+      "source_location": "L44"
     },
     {
       "id": "lib_seller_bulkimport_apibase",
@@ -24863,24 +24863,12 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L417",
+      "source_location": "L440",
       "weight": 1.0
     },
     {
       "source": "app_admin_generate_page_generateinner",
-      "target": "lib_admin_generate_useadmingeneratecatalogue",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L156",
-      "weight": 1.0
-    },
-    {
-      "source": "app_admin_generate_page_generateinner",
-      "target": "lib_admin_generate_useadmingeneratequotation",
+      "target": "lib_admin_users_useadminusers",
       "relation": "calls",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -24892,6 +24880,30 @@
     },
     {
       "source": "app_admin_generate_page_generateinner",
+      "target": "lib_admin_generate_useadmingeneratecatalogue",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/admin/generate/page.tsx",
+      "source_location": "L162",
+      "weight": 1.0
+    },
+    {
+      "source": "app_admin_generate_page_generateinner",
+      "target": "lib_admin_generate_useadmingeneratequotation",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/admin/generate/page.tsx",
+      "source_location": "L163",
+      "weight": 1.0
+    },
+    {
+      "source": "app_admin_generate_page_generateinner",
       "target": "components_filters_filters",
       "relation": "calls",
       "_origin": "ast",
@@ -24899,7 +24911,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L189",
+      "source_location": "L195",
       "weight": 1.0
     },
     {
@@ -24911,7 +24923,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L245",
+      "source_location": "L251",
       "weight": 1.0
     },
     {
@@ -24923,7 +24935,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L41",
+      "source_location": "L42",
       "weight": 1.0
     },
     {
@@ -34127,7 +34139,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "lib/admin/generate.ts",
-      "source_location": "L39",
+      "source_location": "L40",
       "weight": 1.0
     },
     {
@@ -34139,7 +34151,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "lib/admin/generate.ts",
-      "source_location": "L46",
+      "source_location": "L47",
       "weight": 1.0
     },
     {
@@ -37199,7 +37211,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L47",
+      "source_location": "L48",
       "weight": 1.0
     },
     {
@@ -40289,7 +40301,7 @@
     },
     {
       "source": "app_admin_generate_page",
-      "target": "components_filters_filters",
+      "target": "lib_admin_users_useadminusers",
       "relation": "imports",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -40301,7 +40313,7 @@
     },
     {
       "source": "app_admin_generate_page",
-      "target": "lib_admin_generate_additionalcharge",
+      "target": "components_filters_filters",
       "relation": "imports",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -40309,6 +40321,18 @@
       "context": "import",
       "source_file": "app/admin/generate/page.tsx",
       "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "app_admin_generate_page",
+      "target": "lib_admin_generate_additionalcharge",
+      "relation": "imports",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "import",
+      "source_file": "app/admin/generate/page.tsx",
+      "source_location": "L9",
       "weight": 1.0
     },
     {
@@ -40320,7 +40344,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L8",
+      "source_location": "L9",
       "weight": 1.0
     },
     {
@@ -40332,7 +40356,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L8",
+      "source_location": "L9",
       "weight": 1.0
     },
     {
@@ -40344,7 +40368,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L8",
+      "source_location": "L9",
       "weight": 1.0
     },
     {
@@ -51956,7 +51980,7 @@
     },
     {
       "source": "app_admin_generate_page",
-      "target": "components_filters",
+      "target": "lib_admin_users",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -51968,7 +51992,7 @@
     },
     {
       "source": "app_admin_generate_page",
-      "target": "lib_admin_generate",
+      "target": "components_filters",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -51976,6 +52000,18 @@
       "context": "import",
       "source_file": "app/admin/generate/page.tsx",
       "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "app_admin_generate_page",
+      "target": "lib_admin_generate",
+      "relation": "imports_from",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "import",
+      "source_file": "app/admin/generate/page.tsx",
+      "source_location": "L9",
       "weight": 1.0
     },
     {
@@ -63576,7 +63612,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L22",
+      "source_location": "L23",
       "weight": 1.0
     },
     {
@@ -63587,7 +63623,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L26",
+      "source_location": "L27",
       "weight": 1.0
     },
     {
@@ -63598,7 +63634,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L28",
+      "source_location": "L29",
       "weight": 1.0
     },
     {
@@ -63609,7 +63645,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/admin/generate/page.tsx",
-      "source_location": "L413",
+      "source_location": "L436",
       "weight": 1.0
     },
     {
@@ -72101,7 +72137,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "lib/admin/generate.ts",
-      "source_location": "L26",
+      "source_location": "L27",
       "weight": 1.0
     },
     {
@@ -72112,7 +72148,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "lib/admin/generate.ts",
-      "source_location": "L31",
+      "source_location": "L32",
       "weight": 1.0
     },
     {
@@ -72123,7 +72159,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "lib/admin/generate.ts",
-      "source_location": "L36",
+      "source_location": "L37",
       "weight": 1.0
     },
     {
@@ -72134,7 +72170,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "lib/admin/generate.ts",
-      "source_location": "L43",
+      "source_location": "L44",
       "weight": 1.0
     },
     {
@@ -78290,5 +78326,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "f811f86f6c86bdb15e6152d910cd38c69cb5b47d"
+  "built_at_commit": "f8844ade60b023c0844b8fd3c47758e24d563c53"
 }

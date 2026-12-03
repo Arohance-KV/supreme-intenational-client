@@ -1164,9 +1164,9 @@
     "semantic_hash": ""
   },
   "app/admin/generate/page.tsx": {
-    "mtime": 1796288101.7143078,
-    "seen": 1796289296.917803,
-    "ast_hash": "b1bf20d9179f8837fb74822e614b0907",
+    "mtime": 1796296056.9734924,
+    "seen": 1796296353.0486822,
+    "ast_hash": "710c83e256ec4423837664b585078b4e",
     "semantic_hash": ""
   },
   "app/admin/points-proposals/page.tsx": {
@@ -1410,9 +1410,9 @@
     "semantic_hash": ""
   },
   "lib/admin/generate.ts": {
-    "mtime": 1796288101.513306,
-    "seen": 1796289296.9180565,
-    "ast_hash": "70add2de13a23878cd332e42fc004a43",
+    "mtime": 1796296056.9734924,
+    "seen": 1796296353.048952,
+    "ast_hash": "959ed7a536d6a4802cecea157d9e943b",
     "semantic_hash": ""
   },
   "lib/admin/importMapping.test.ts": {

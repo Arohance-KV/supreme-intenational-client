@@ -21,6 +21,7 @@ interface GenerateBody {
   productIds: string[];
   charges: AdditionalCharge[];
   variants: Record<string, ProductVariant[]>;
+  prices?: Record<string, number>; // per-document offer price by productId; never saved to the product
   salesContactId?: string; // admin id whose phone is printed next to the office number
 }
 
