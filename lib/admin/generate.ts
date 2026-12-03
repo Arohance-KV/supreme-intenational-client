@@ -4,9 +4,12 @@ import { adminFetch } from './api';
 // SuperAdmin catalogue/quotation generation with per-product additional-charge options.
 // Docs are not persisted server-side, so the result is just a PDF URL.
 
+// Shown per product as its own line (not added to the product price);
+// gstInclusive → "(incl. GST)", otherwise "+ GST".
 export interface AdditionalCharge {
   label: string;
   amount: number;
+  gstInclusive: boolean;
 }
 
 export interface ProductVariant {

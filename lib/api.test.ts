@@ -43,6 +43,18 @@ describe('apiFetch', () => {
     });
   });
 
+  test('turns a non-JSON proxy error (nginx 504 HTML) into an ApiError with the status', async () => {
+    jest.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: false,
+      status: 504,
+      json: async () => { throw new SyntaxError('Unexpected token <'); },
+    } as unknown as Response);
+
+    const err = await apiFetch('/catalogues').catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ status: 504, message: 'Request failed (504)' });
+  });
+
   test('sends an x-session-id header of length 24', async () => {
     const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValueOnce({
       ok: true,

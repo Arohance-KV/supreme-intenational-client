@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, ApiError } from '@/lib/api';
 
 interface CatalogueOptions {
   productCodes: boolean;
@@ -21,6 +21,15 @@ interface GenerateResult {
 
 const KNOWN_KEYS = new Set(['category', 'sort', 'page', 'limit', 'minPrice', 'maxPrice']);
 
+// Server error codes (BadRequestError message) → what the buyer can do about it.
+const ERROR_TEXT: Record<string, string> = {
+  TOO_MANY_PRODUCTS: 'Over 100 products match. Narrow your filters and try again.',
+  NO_PRODUCTS_FOR_FILTERS: 'No products match these filters.',
+  CART_EMPTY: 'Your cart is empty.',
+};
+const errorText = (e: unknown) =>
+  (e instanceof ApiError && ERROR_TEXT[e.message]) || 'Could not generate the catalogue. Please try again.';
+
 const OPTION_LABELS: { key: keyof CatalogueOptions; label: string }[] = [
   { key: 'productCodes', label: 'Include product codes' },
   { key: 'moq', label: 'Include MOQ' },
@@ -36,7 +45,7 @@ export default function GenerateCatalogueModal({ open, onClose, cartCount }: { o
   const [options, setOptions] = useState<CatalogueOptions>({
     productCodes: true,
     moq: true,
-    coverPage: false,
+    coverPage: true,
     showMrp: false,
     showTentativePrice: false,
   });
@@ -212,7 +221,7 @@ export default function GenerateCatalogueModal({ open, onClose, cartCount }: { o
 
         {/* Footer */}
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line/70 px-7 py-4">
-          {generate.isError && <span className="mr-auto text-sm text-[#e0524d]">Could not generate. Try again.</span>}
+          {generate.isError && <span className="mr-auto text-sm text-[#e0524d]">{errorText(generate.error)}</span>}
           {emailSent && <span className="mr-auto text-sm font-semibold text-[#1a8f5a]">Catalogue emailed ✓</span>}
           <button
             onClick={() => run('email')}

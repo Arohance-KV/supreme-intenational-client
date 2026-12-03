@@ -53,11 +53,13 @@ export async function apiFetch<T>(
         : undefined,
   });
 
-  const json = await res.json();
+  // A proxy error (nginx 502/504) is an HTML page, not JSON: surface it as an ApiError
+  // with the status instead of a SyntaxError from res.json().
+  const json = await res.json().catch(() => null);
 
   if (!res.ok || json?.success === false) {
-    throw new ApiError(json?.message ?? 'Request failed', res.status, json?.code);
+    throw new ApiError(json?.message ?? `Request failed (${res.status})`, res.status, json?.code);
   }
 
-  return json.data as T;
+  return json?.data as T;
 }

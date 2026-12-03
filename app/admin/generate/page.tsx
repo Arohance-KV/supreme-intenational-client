@@ -23,7 +23,7 @@ function inr(n: unknown): string {
   return typeof n === 'number' ? `₹${n.toLocaleString('en-IN')}` : '—';
 }
 
-type ChargeRow = { label: string; amount: string };
+type ChargeRow = { label: string; amount: string; gstInclusive: boolean };
 
 function GenerateInner() {
   const router = useRouter();
@@ -116,14 +116,14 @@ function GenerateInner() {
 
   // ── Additional charges (uniform across all selected products) ───────────────
   const [charges, setCharges] = useState<ChargeRow[]>([]);
-  const addCharge = () => setCharges((c) => [...c, { label: '', amount: '' }]);
+  const addCharge = () => setCharges((c) => [...c, { label: '', amount: '', gstInclusive: false }]);
   const setCharge = (i: number, patch: Partial<ChargeRow>) =>
     setCharges((c) => c.map((row, idx) => (idx === i ? { ...row, ...patch } : row)));
   const removeCharge = (i: number) => setCharges((c) => c.filter((_, idx) => idx !== i));
   const cleanCharges = useMemo<AdditionalCharge[]>(
     () =>
       charges
-        .map((c) => ({ label: c.label.trim(), amount: Number(c.amount) }))
+        .map((c) => ({ label: c.label.trim(), amount: Number(c.amount), gstInclusive: c.gstInclusive }))
         .filter((c) => c.label && Number.isFinite(c.amount) && c.amount >= 0),
     [charges],
   );
@@ -177,8 +177,8 @@ function GenerateInner() {
       <div>
         <h1 className="text-2xl font-extrabold tracking-[-.02em] text-ink">Generate Docs</h1>
         <p className="mt-1 text-sm text-slate">
-          Filter and pick products, optionally add charge options (e.g. “With Print” +₹10), then
-          generate a catalogue or quotation PDF. Charges apply to every selected product.
+          Filter and pick products, optionally add charges (e.g. “Printing” ₹100), then generate a
+          catalogue or quotation PDF. Charges apply to every selected product.
         </p>
       </div>
 
@@ -328,29 +328,40 @@ function GenerateInner() {
               <h2 className="text-sm font-bold text-ink">Additional charges</h2>
               <button onClick={addCharge} className="text-xs font-semibold text-indigo hover:underline">+ Add</button>
             </div>
-            <p className="mt-1 text-xs text-muted">Applied per product as base + charge (e.g. “With Print: ₹110”). Products with variant prices ignore these.</p>
+            <p className="mt-1 text-xs text-muted">Shown per product as a separate line, not added to the product price (e.g. “Printing: ₹100 + GST”). Products with variant prices ignore these.</p>
 
-            <div className="mt-3 space-y-2">
+            <div className="mt-3 space-y-3">
               {charges.length === 0 && <p className="text-xs text-slate">No charges, plain pricing.</p>}
               {charges.map((c, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <input
-                    value={c.label}
-                    onChange={(e) => setCharge(i, { label: e.target.value })}
-                    placeholder="With Print"
-                    className="min-w-0 flex-1 rounded-lg border border-line bg-white/70 px-2.5 py-1.5 text-sm focus:border-accent focus:outline-none"
-                  />
-                  <div className="relative w-24 flex-none">
-                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted">₹</span>
+                <div key={i}>
+                  <div className="flex items-center gap-2">
                     <input
-                      value={c.amount}
-                      onChange={(e) => setCharge(i, { amount: e.target.value.replace(/[^\d.]/g, '') })}
-                      inputMode="decimal"
-                      placeholder="10"
-                      className="w-full rounded-lg border border-line bg-white/70 py-1.5 pl-6 pr-2 text-sm focus:border-accent focus:outline-none"
+                      value={c.label}
+                      onChange={(e) => setCharge(i, { label: e.target.value })}
+                      placeholder="Printing"
+                      className="min-w-0 flex-1 rounded-lg border border-line bg-white/70 px-2.5 py-1.5 text-sm focus:border-accent focus:outline-none"
                     />
+                    <div className="relative w-24 flex-none">
+                      <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted">₹</span>
+                      <input
+                        value={c.amount}
+                        onChange={(e) => setCharge(i, { amount: e.target.value.replace(/[^\d.]/g, '') })}
+                        inputMode="decimal"
+                        placeholder="100"
+                        className="w-full rounded-lg border border-line bg-white/70 py-1.5 pl-6 pr-2 text-sm focus:border-accent focus:outline-none"
+                      />
+                    </div>
+                    <button onClick={() => removeCharge(i)} aria-label="Remove" className="flex-none text-muted hover:text-[#e0524d]">✕</button>
                   </div>
-                  <button onClick={() => removeCharge(i)} aria-label="Remove" className="flex-none text-muted hover:text-[#e0524d]">✕</button>
+                  <select
+                    value={c.gstInclusive ? 'inclusive' : 'exclusive'}
+                    onChange={(e) => setCharge(i, { gstInclusive: e.target.value === 'inclusive' })}
+                    aria-label={`GST for ${c.label || 'this charge'}`}
+                    className="mt-1.5 w-full rounded-lg border border-line bg-white/70 px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                  >
+                    <option value="exclusive">Exclusive of GST (+ GST)</option>
+                    <option value="inclusive">Inclusive of GST</option>
+                  </select>
                 </div>
               ))}
             </div>
