@@ -21,6 +21,7 @@ interface GenerateBody {
   productIds: string[];
   charges: AdditionalCharge[];
   variants: Record<string, ProductVariant[]>;
+  salesContactId?: string; // admin id whose phone is printed next to the office number
 }
 
 export interface CatalogueResult {

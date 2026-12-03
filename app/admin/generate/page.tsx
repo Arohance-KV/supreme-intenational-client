@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { getProducts } from '@/lib/catalog';
+import { useAdminUsers } from '@/lib/admin/users';
 import Filters from '@/components/Filters';
 import {
   useAdminGenerateCatalogue,
@@ -152,6 +153,11 @@ function GenerateInner() {
     return out;
   }, [variants, selected]);
 
+  // ── Sales contact printed on the doc next to the office number ──────────────
+  const usersQ = useAdminUsers();
+  const salesUsers = useMemo(() => (usersQ.data ?? []).filter((u) => u.role === 'sales' && u.isActive), [usersQ.data]);
+  const [salesContactId, setSalesContactId] = useState('');
+
   // ── Generate ────────────────────────────────────────────────────────────────
   const genCatalogue = useAdminGenerateCatalogue();
   const genQuotation = useAdminGenerateQuotation();
@@ -163,7 +169,7 @@ function GenerateInner() {
 
   const run = async (kind: 'Catalogue' | 'Quotation') => {
     setResult(null);
-    const body = { productIds, charges: cleanCharges, variants: cleanVariants };
+    const body = { productIds, charges: cleanCharges, variants: cleanVariants, salesContactId: salesContactId || undefined };
     const r = kind === 'Catalogue'
       ? await genCatalogue.mutateAsync(body)
       : await genQuotation.mutateAsync(body);
@@ -368,6 +374,23 @@ function GenerateInner() {
           </section>
 
           <section className={`rounded-[20px] ${GLASS} p-5`}>
+            <label htmlFor="sales-contact" className="text-sm font-bold text-ink">Sales contact</label>
+            <p className="mt-1 text-xs text-muted">Their number is printed next to the office number on the catalogue or quotation.</p>
+            <select
+              id="sales-contact"
+              value={salesContactId}
+              onChange={(e) => setSalesContactId(e.target.value)}
+              className="mb-4 mt-2 w-full rounded-lg border border-line bg-white/70 px-2.5 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+            >
+              <option value="">None (office number only)</option>
+              {salesUsers.map((u) => (
+                <option key={u._id} value={u._id} disabled={!u.phoneNumber?.trim()}>
+                  {`${u.firstName} ${u.lastName ?? ''}`.trim()}
+                  {u.phoneNumber?.trim() ? ` · ${u.phoneNumber.trim()}` : ' (no phone on profile)'}
+                </option>
+              ))}
+            </select>
+
             <button
               onClick={() => run('Catalogue')}
               disabled={disabled}
