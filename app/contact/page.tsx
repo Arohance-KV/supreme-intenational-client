@@ -83,14 +83,14 @@ export default function ContactPage() {
                 <span className="text-base">✉</span>
                 <div>
                   <div className="text-[13px] font-bold">Email</div>
-                  <a href="mailto:sales@supreme.example" className="text-[13px] text-slate no-underline hover:text-accent">sales@supreme.example</a>
+                  <a href="mailto:support@supremegifts.in" className="text-[13px] text-slate no-underline hover:text-accent">support@supremegifts.in</a>
                 </div>
               </div>
               <div className="mb-4 flex items-start gap-3">
                 <span className="text-base">📞</span>
                 <div>
                   <div className="text-[13px] font-bold">Phone</div>
-                  <div className="text-[13px] text-slate">+91 80 2952 0501</div>
+                  <a href="tel:+919743500501" className="text-[13px] text-slate no-underline hover:text-accent">+91 9743500501</a>
                 </div>
               </div>
               <a href="https://api.whatsapp.com/send?phone=919743500501" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-[#1fa463] p-3 text-[13px] font-semibold text-white no-underline shadow-[0_8px_20px_rgba(31,164,99,.28)]">💬 Chat on WhatsApp</a>

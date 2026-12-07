@@ -18,7 +18,7 @@ export default function DcFooter() {
           {([
             ['Company', [['About Us', '/about'], ['Clients', '/clients'], ['Careers', '/careers'], ['Contact', '/contact']]],
             ['Products', [['Catalogue', '/products'], ['Quotation builder', '/cart'], ['Catalogue generator', '/products'], ['Merchandise portal', '/employee']]],
-            ['Connect', [['WhatsApp', 'https://wa.me/'], ['hello@supreme.example', 'mailto:hello@supreme.example'], ['+91 ·· ···· ····', null]]],
+            ['Connect', [['WhatsApp', 'https://wa.me/919743500501'], ['support@supremegifts.in', 'mailto:support@supremegifts.in'], ['+91 9743500501', 'tel:+919743500501']]],
           ] as const).map(([title, links]) => (
             <div key={title}>
               <div className="font-jbmono mb-3.5 text-[11px] uppercase tracking-[.1em] text-[#9fe7dc]">{title}</div>

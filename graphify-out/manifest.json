@@ -198,9 +198,9 @@
     "semantic_hash": ""
   },
   "app/admin/users/page.tsx": {
-    "mtime": 1791193588.0751977,
-    "seen": 1795422207.2064807,
-    "ast_hash": "5ad27d00e133419df4ab10571b03257d",
+    "mtime": 1796634266.735781,
+    "seen": 1796634328.3341904,
+    "ast_hash": "877d2e78665a89e8aa2475777deb4732",
     "semantic_hash": ""
   },
   "app/careers/[id]/page.tsx": {
@@ -276,9 +276,9 @@
     "semantic_hash": ""
   },
   "app/contact/page.tsx": {
-    "mtime": 1791193588.080542,
-    "seen": 1795422207.2064962,
-    "ast_hash": "c6cc057770ebe53f803ca6b563a3f90f",
+    "mtime": 1796634266.289336,
+    "seen": 1796634328.3343313,
+    "ast_hash": "1c49d40124794bfa404302900b9b07d5",
     "semantic_hash": ""
   },
   "app/employee/activate/page.tsx": {
@@ -528,9 +528,9 @@
     "semantic_hash": ""
   },
   "components/DcFooter.tsx": {
-    "mtime": 1791193588.080542,
-    "seen": 1795422207.206545,
-    "ast_hash": "d5449d7c52adb44a6e453c858553d1ba",
+    "mtime": 1796634266.2363396,
+    "seen": 1796634328.33457,
+    "ast_hash": "8cf391fb1d463c6fdfaa7059b26c87f6",
     "semantic_hash": ""
   },
   "components/DcNav.tsx": {
@@ -1194,9 +1194,9 @@
     "semantic_hash": ""
   },
   "app/clients/ClientCaseStudies.tsx": {
-    "mtime": 1791193588.076147,
-    "seen": 1795422207.2064867,
-    "ast_hash": "5272334caea9d3506a87016dd67ac576",
+    "mtime": 1796640898.2130725,
+    "seen": 1796640923.1898818,
+    "ast_hash": "6a46199bb04597585b495e208d4d8cef",
     "semantic_hash": ""
   },
   "app/employee/profile/page.tsx": {

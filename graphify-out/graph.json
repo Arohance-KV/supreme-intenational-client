@@ -14013,7 +14013,7 @@
       "file_type": "code",
       "norm_label": "clientcasestudies()",
       "source_file": "app/clients/ClientCaseStudies.tsx",
-      "source_location": "L10"
+      "source_location": "L11"
     },
     {
       "id": "app_clients_page_clientspage",
@@ -27563,7 +27563,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/clients/ClientCaseStudies.tsx",
-      "source_location": "L61",
+      "source_location": "L62",
       "weight": 1.0
     },
     {
@@ -65207,7 +65207,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/clients/ClientCaseStudies.tsx",
-      "source_location": "L10",
+      "source_location": "L11",
       "weight": 1.0
     },
     {
@@ -78326,5 +78326,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "469fe1d263ac7b96bdd28dae31294bb7df3449d9"
+  "built_at_commit": "03440d04f6fde31e3bdc850b579490de974f4c4c"
 }

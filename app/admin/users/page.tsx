@@ -190,7 +190,7 @@ export default function AdminUsersPage() {
               <Field label="Last name (optional)"><input className={inputCls} value={draft.lastName} onChange={(e) => setDraft({ ...draft, lastName: e.target.value })} /></Field>
             </div>
             <Field label="Email"><input type="email" className={inputCls} value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} placeholder="person@company.com" /></Field>
-            <Field label="Phone (shown on quotation PDFs)"><input type="tel" className={inputCls} value={draft.phoneNumber} onChange={(e) => setDraft({ ...draft, phoneNumber: e.target.value })} placeholder="98448 27777" /></Field>
+            <Field label="Phone (shown on quotation PDFs)"><input type="tel" className={inputCls} value={draft.phoneNumber} onChange={(e) => setDraft({ ...draft, phoneNumber: e.target.value })} placeholder="97435 00501" /></Field>
             {!draft.id && (
               <>
                 <Field label="Temporary password"><input type="text" className={inputCls} value={draft.password} onChange={(e) => setDraft({ ...draft, password: e.target.value })} placeholder="min 8 characters" /></Field>
