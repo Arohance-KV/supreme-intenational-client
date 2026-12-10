@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import DcFooter from '@/components/DcFooter';
-import DcPhoto from '@/components/DcPhoto';
+import Image from 'next/image';
 import { useJobs } from '@/lib/careers';
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-jakarta' });
@@ -46,14 +46,16 @@ export default function CareersPage() {
           <div>
             <div className="font-jbmono mb-4 text-[11px] uppercase tracking-[.22em] text-accent">Careers</div>
             <h1 className="mb-4 text-[28px] font-extrabold leading-[1.08] tracking-[-.03em] sm:text-[48px] sm:leading-[1.04]">Build the future of gifting.</h1>
-            <p className="mb-[22px] text-base leading-[1.6] text-slate">We&apos;re a profitable, founder-led company shipping real software for a real business. Small teams, big ownership, and customers who use what you build the day it goes live.</p>
+            <p className="mb-[22px] text-base leading-[1.6] text-slate">We&apos;re a founder-led corporate gifting company, trusted by 550+ businesses for nearly three decades. Small teams, real ownership, and the satisfaction of seeing your work reach desks and doorsteps across India.</p>
             <div className="flex flex-wrap gap-2.5">
               {heroPills.map((p) => (
                 <span key={p} className="rounded-[10px] border border-[rgba(42,43,106,.12)] bg-[rgba(42,43,106,.07)] px-[13px] py-2 text-xs font-semibold text-indigo">{p}</span>
               ))}
             </div>
           </div>
-          <DcPhoto seed="team-culture" className="aspect-[4/3] rounded-[22px] border border-white/70 shadow-[0_14px_40px_rgba(34,36,90,.1)]" />
+          <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] border border-white/70 shadow-[0_14px_40px_rgba(34,36,90,.1)]">
+            <Image src="/careers-gifting.jpg" alt="Hands holding out a wrapped gift box" fill priority sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
+          </div>
         </section>
 
         {/* BENEFITS */}

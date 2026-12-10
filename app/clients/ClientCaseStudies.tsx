@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import DcPhoto from '@/components/DcPhoto';
 import type { CaseStudy } from '@/lib/content';
 
@@ -17,7 +18,13 @@ export default function ClientCaseStudies({ items }: { items: CaseStudy[] }) {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(null);
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    // Lock the page behind the reader so only the story scrolls.
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
   }, [open]);
 
   return (
@@ -39,76 +46,103 @@ export default function ClientCaseStudies({ items }: { items: CaseStudy[] }) {
         </div>
       )}
 
-      <section className="pb-5">
-        <h2 className="mb-5 text-[24px] font-extrabold tracking-[-.02em] sm:text-[30px]">Success stories</h2>
+      <section className="pb-14 sm:pb-[72px]">
+        <h2 className="mb-6 text-[28px] font-extrabold tracking-[-.025em] text-indigo sm:mb-8 sm:text-[40px]">Success stories</h2>
         {list.length === 0 ? (
           <div className="rounded-[18px] border border-dashed border-line bg-white/55 p-10 text-center text-sm text-muted">No case studies published yet.</div>
         ) : (
-          <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
-            {list.map((c) => (
-              <button
-                key={c._id}
-                type="button"
-                onClick={() => setOpen(c)}
-                // No backdrop-blur: the ambient blob animates behind these, and a frosted
-                // card grid re-blurs the screen every frame (paint-bound, ~26fps). Opaque bg, same look.
-                className="cursor-pointer overflow-hidden rounded-[18px] border border-white/80 bg-white/80 text-left shadow-[0_10px_30px_rgba(34,36,90,.07)] transition-shadow hover:shadow-[0_16px_40px_rgba(34,36,90,.14)]"
-              >
-                {c.coverImage ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={c.coverImage} alt={c.title} className="aspect-video w-full object-cover" />
-                ) : (
-                  <DcPhoto seed={c._id} className="aspect-video" />
-                )}
-                <div className="p-[18px]">
-                  {c.industry && <div className="font-jbmono mb-[7px] text-[10px] uppercase tracking-[.06em] text-accent">{c.industry}</div>}
-                  <div className="mb-1.5 text-[15px] font-bold leading-[1.3]">{c.title}</div>
-                  {c.result && <div className="mb-1 text-[13px] font-semibold text-indigo">{c.result}</div>}
-                  <div className="line-clamp-3 text-[13px] leading-[1.5] text-slate">{c.summary}</div>
+          <div className="flex flex-col gap-7">
+            {list.map((c, i) => {
+              // A short opening paragraph reads as a pull line: highlight it and show the
+              // next paragraph as the body. The CMS "result" field, when set, is the highlight.
+              const paras = c.summary.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+              const shortLead = paras.length > 1 && paras[0].length <= 120;
+              const highlight = c.result || (shortLead ? paras[0] : '');
+              const body = shortLead && !c.result ? paras[1] : paras[0];
+              return (
+              // Editorial card: cover on one side, opening paragraph on the other; every
+              // second card is mirrored. Opaque bg, no backdrop-blur (paint cost).
+              <article key={c._id} className={`flex flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_18px_50px_rgba(34,36,90,.09)] md:flex-row ${i % 2 ? 'md:flex-row-reverse' : ''}`}>
+                <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[420px] md:basis-[46%] md:shrink-0">
+                  {c.coverImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={c.coverImage} alt={c.title} className="absolute inset-0 h-full w-full object-cover" />
+                  ) : (
+                    <DcPhoto seed={c._id} className="absolute inset-0" />
+                  )}
                 </div>
-              </button>
-            ))}
+                <div className="flex flex-1 flex-col justify-center gap-[18px] p-6 sm:p-10 lg:px-[52px] lg:py-12">
+                  <div className="font-jbmono text-[11px] uppercase tracking-[.16em] text-accent">
+                    {c.industry || `Story ${String(i + 1).padStart(2, '0')}`}
+                  </div>
+                  <h3 className="m-0 text-[24px] font-extrabold leading-[1.15] tracking-[-.02em] text-indigo sm:text-[30px]">{c.title}</h3>
+                  {highlight && <p className="m-0 text-[17px] font-semibold leading-[1.5] text-[#2a2b6a] sm:text-[19px]">{highlight}</p>}
+                  {body && <p className="m-0 line-clamp-5 text-[15px] leading-[1.7] text-slate sm:text-base">{body}</p>}
+                  <button
+                    type="button"
+                    onClick={() => setOpen(c)}
+                    className="mt-1.5 inline-flex cursor-pointer items-center gap-2.5 self-start rounded-[14px] border border-[rgba(42,43,106,.18)] bg-transparent px-[22px] py-[13px] text-sm font-semibold text-indigo transition-colors hover:bg-indigo hover:text-white"
+                  >
+                    Read the full story
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                  </button>
+                </div>
+              </article>
+              );
+            })}
           </div>
         )}
       </section>
 
-      {open && (
+      {/* Portalled to <body>: inside the page wrapper (relative z-[1]) the sticky nav
+          would still paint on top, whatever z-index the overlay has. */}
+      {open && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-8 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex font-display animate-overlay-in items-center justify-center bg-[rgba(22,23,58,.55)] p-3 backdrop-blur-[6px] sm:p-6"
           onClick={(e) => e.target === e.currentTarget && setOpen(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-label={open.title}
-            className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-[22px] border border-white/80 bg-white shadow-[0_40px_100px_rgba(22,23,58,.35)]"
+            className="relative flex h-full max-h-[760px] w-full max-w-[1040px] animate-dialog-in flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_40px_120px_rgba(22,23,58,.45)] md:h-[min(86vh,760px)] md:flex-row"
           >
-            {open.coverImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={open.coverImage} alt={open.title} className="aspect-video w-full object-cover" />
-            ) : (
-              <DcPhoto seed={open._id} className="aspect-video" />
-            )}
-            <div className="p-6 sm:p-7">
-              <div className="mb-4 flex items-start justify-between gap-4">
-                <div>
-                  {open.industry && <div className="font-jbmono mb-1.5 text-[10px] uppercase tracking-[.06em] text-accent">{open.industry}</div>}
-                  <h3 className="text-[22px] font-extrabold tracking-[-.02em] text-ink">{open.title}</h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setOpen(null)}
-                  aria-label="Close"
-                  className="flex-none rounded-lg p-1.5 text-muted hover:bg-black/5 hover:text-slate"
-                >
-                  ✕
-                </button>
-              </div>
-              {open.result && <div className="mb-3 text-[15px] font-semibold text-indigo">{open.result}</div>}
-              {open.summary && <p className="whitespace-pre-line text-[14px] leading-[1.6] text-slate">{open.summary}</p>}
+            {/* photo: a banner on phones, a full-height side panel from md up */}
+            <div className="relative h-[34%] shrink-0 bg-[#e6e8f3] md:h-auto md:w-[42%]">
+              {open.coverImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={open.coverImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                <DcPhoto seed={open._id} className="absolute inset-0" />
+              )}
+              <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_55%,rgba(22,23,58,.35))]" />
             </div>
+
+            {/* story: the only part that scrolls */}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-color:rgba(42,43,106,.25)_transparent] [scrollbar-width:thin]">
+              <div className="px-6 pb-10 pt-7 sm:px-10 sm:pt-10 lg:px-12">
+                <div className="font-jbmono mb-3 text-[11px] uppercase tracking-[.16em] text-accent">
+                  {open.industry || `Story ${String(list.indexOf(open) + 1).padStart(2, '0')}`}
+                </div>
+                <h3 className="mb-5 pr-10 text-[24px] font-extrabold leading-[1.15] tracking-[-.02em] text-indigo sm:text-[30px]">{open.title}</h3>
+                {open.result && <p className="mb-5 text-[18px] font-semibold leading-[1.5] text-[#2a2b6a]">{open.result}</p>}
+                <div className="space-y-4 text-[15px] leading-[1.75] text-slate sm:text-[16px]">
+                  {open.summary.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p, i) => <p key={i}>{p}</p>)}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setOpen(null)}
+              aria-label="Close"
+              className="absolute right-3 top-3 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[rgba(42,43,106,.12)] bg-white/90 text-indigo shadow-[0_6px_18px_rgba(22,23,58,.18)] backdrop-blur transition-colors hover:bg-indigo hover:text-white sm:right-4 sm:top-4"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

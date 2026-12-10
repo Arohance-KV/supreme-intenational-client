@@ -6,7 +6,7 @@ import ProductCard from '@/components/ProductCard';
 import ScrollRow from '@/components/ScrollRow';
 import HomeHeroFloats from '@/components/HomeHeroFloats';
 import TrustedBy from '@/components/TrustedBy';
-import { getCategories, getFeatured, type Category, type Product } from '@/lib/catalog';
+import { getBestsellers, getCategories, getFeatured, getProducts, type Category, type Product } from '@/lib/catalog';
 import { getClientLogos } from '@/lib/content';
 
 // Shared class fragments
@@ -23,6 +23,23 @@ export default async function HomePage() {
   try { [categories, featured] = await Promise.all([getCategories(), getFeatured()]); }
   catch { /* leave empty; sections render their headers only */ }
   const logos = await getClientLogos(); // safe(): [] if API unreachable → TrustedBy falls back
+
+  // Hero cards: live featured products (bestsellers when none are featured), priced
+  // ones first, and categories with real product counts.
+  const heroPool = (featured.length ? featured : await getBestsellers().catch(() => [] as Product[])).filter((p) => p.images[0]);
+  const priced = heroPool.filter((p) => p.minPrice >= 1);
+  const heroProducts = (priced.length ? priced : heroPool)
+    .map((p) => ({ name: p.name, slug: p.slug, image: p.images[0], price: p.minPrice }));
+  const heroCategories = await Promise.all(
+    categories.filter((c) => c.image).slice(0, 5).map(async (c) => ({
+      name: c.name,
+      slug: c.slug,
+      image: c.image,
+      count: await getProducts(`?category=${encodeURIComponent(c.slug)}&limit=1`)
+        .then((r) => r.pagination.total)
+        .catch(() => 0),
+    })),
+  );
 
   return (
     <main className="font-display relative min-h-screen w-full overflow-x-hidden bg-[#eef0f8] text-ink selection:bg-[rgba(23,155,142,0.22)]">
@@ -53,7 +70,7 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <HomeHeroFloats />
+          <HomeHeroFloats products={heroProducts} categories={heroCategories} />
         </div>
 
         {/* trusted-by: live logos, infinite marquee, part of the hero */}
@@ -120,16 +137,16 @@ export default async function HomePage() {
           </div>
           <div className="grid grid-cols-1 gap-[18px] md:grid-cols-3">
             {[
-              { icon: '⌁', g: 'bg-[linear-gradient(135deg,#2a2b6a,#3a3c98)]', sh: 'shadow-[0_8px_20px_rgba(42,43,106,.28)]', t: 'Quotation engine', d: 'Turn any cart into a priced, branded quotation PDF in one click, delivered by WhatsApp, email or download.' },
-              { icon: '▦', g: 'bg-[linear-gradient(135deg,#179b8e,#13b89f)]', sh: 'shadow-[0_8px_20px_rgba(23,155,142,.28)]', t: 'Catalogue generator', d: 'Apply filters and compile every matching product into a branded, no-pricing catalogue to circulate internally.' },
-              { icon: '◎', g: 'bg-[linear-gradient(135deg,#2a2b6a,#3a3c98)]', sh: 'shadow-[0_8px_20px_rgba(42,43,106,.28)]', t: 'Merchandise portals', d: 'Branded employee stores with points & coupon wallets, real-time balances and self-paid overage.' },
+              { icon: '⌁', href: '/quotation', cta: 'Build a quotation', g: 'bg-[linear-gradient(135deg,#2a2b6a,#3a3c98)]', sh: 'shadow-[0_8px_20px_rgba(42,43,106,.28)]', t: 'Quotation engine', d: 'Turn any cart into a priced, branded quotation PDF in one click, delivered by WhatsApp, email or download.' },
+              { icon: '▦', href: '/products', cta: 'Generate a catalogue', g: 'bg-[linear-gradient(135deg,#179b8e,#13b89f)]', sh: 'shadow-[0_8px_20px_rgba(23,155,142,.28)]', t: 'Catalogue generator', d: 'Apply filters and compile every matching product into a branded, no-pricing catalogue to circulate internally.' },
+              { icon: '◎', href: '/company/login', cta: 'Open the portal', g: 'bg-[linear-gradient(135deg,#2a2b6a,#3a3c98)]', sh: 'shadow-[0_8px_20px_rgba(42,43,106,.28)]', t: 'Merchandise portals', d: 'Branded employee stores with points & coupon wallets, real-time balances and self-paid overage.' },
             ].map((s) => (
-              <div key={s.t} className="rounded-[22px] border border-white/[.82] bg-white/55 p-5 sm:p-[26px] shadow-[0_14px_40px_rgba(34,36,90,.1)] backdrop-blur-[16px]">
-                <div className={`mb-[18px] flex h-[46px] w-[46px] items-center justify-center rounded-[14px] text-xl text-white ${s.g} ${s.sh}`}>{s.icon}</div>
+              <Link key={s.t} href={s.href} className="group rounded-[22px] border border-white/[.82] bg-white/55 p-5 text-ink no-underline shadow-[0_14px_40px_rgba(34,36,90,.1)] backdrop-blur-[16px] transition duration-300 hover:-translate-y-1 hover:bg-white/80 hover:shadow-[0_22px_50px_rgba(34,36,90,.16)] sm:p-[26px]">
+                <div className={`mb-[18px] flex h-[46px] w-[46px] items-center justify-center rounded-[14px] text-xl text-white transition-transform duration-300 group-hover:scale-110 ${s.g} ${s.sh}`}>{s.icon}</div>
                 <div className="mb-2 text-[18px] font-bold">{s.t}</div>
                 <div className="mb-4 text-sm leading-[1.55] text-slate">{s.d}</div>
-                <span className="text-[13px] font-semibold text-indigo">Learn more →</span>
-              </div>
+                <span className="text-[13px] font-semibold text-indigo">{s.cta} <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">→</span></span>
+              </Link>
             ))}
           </div>
         </div>
