@@ -10,7 +10,7 @@ import { glass, primaryBtn, secondaryBtn, input, eyebrow } from '@/components/em
 const wideWrap = 'mx-auto max-w-[1600px] px-4 py-8 font-display sm:px-6 lg:px-8';
 
 const SORT_OPTIONS = [
-  { value: 'rating', label: 'Top Rated' },
+  { value: '', label: 'Relevance' },
   { value: 'newest', label: 'Newest' },
   { value: 'price_asc', label: 'Price: Low to High' },
   { value: 'price_desc', label: 'Price: High to Low' },
@@ -165,7 +165,7 @@ function FilterSidebar({
 }
 
 export default function EmployeeProductsPage() {
-  const [sort, setSort] = useState('rating');
+  const [sort, setSort] = useState('');
   const [q, setQ] = useState('');
   const [inputValue, setInputValue] = useState('');
   const [selCats, setSelCats] = useState<Set<string>>(new Set());

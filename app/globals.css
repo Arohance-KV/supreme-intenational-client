@@ -85,3 +85,13 @@ body {
   height: 16px; width: 16px; border-radius: 50%; background: var(--color-accent);
   border: 2px solid #fff; cursor: pointer; pointer-events: auto;
 }
+/* Products-page variant: indigo fill, white thumbs with an indigo ring. */
+.dual-range.catalog .track { background: var(--color-line); }
+.dual-range.catalog .fill { background: var(--color-indigo); }
+.dual-range.catalog input[type='range']::-webkit-slider-thumb {
+  height: 18px; width: 18px; background: #fff; border: 2px solid var(--color-indigo); box-shadow: none;
+}
+.dual-range.catalog input[type='range']::-moz-range-thumb {
+  height: 14px; width: 14px; background: #fff; border: 2px solid var(--color-indigo);
+}
+.dual-range.catalog input[type='range']:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-indigo); outline-offset: 2px; }

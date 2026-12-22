@@ -35,7 +35,13 @@ export const EMPLOYEE_CART: CartTarget = {
 // Card-level add to cart: resolves the product's default (first active) variant on
 // click and adds it at its MOQ. Multi-variant products can be fine-tuned on the
 // detail page. ponytail: one fetch on click, no variant data on the listing DTO.
-export default function AddToCartMini({ slug, target = PUBLIC_CART }: { slug: string; target?: CartTarget }) {
+// variant 'outline' is the products-page look; className adds sizing on top of it.
+export default function AddToCartMini({ slug, target = PUBLIC_CART, variant = 'soft', className = '' }: {
+  slug: string;
+  target?: CartTarget;
+  variant?: 'soft' | 'outline';
+  className?: string;
+}) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
 
@@ -62,16 +68,25 @@ export default function AddToCartMini({ slug, target = PUBLIC_CART }: { slug: st
   const label =
     state === 'loading' ? 'Adding…' : state === 'done' ? 'Added ✓' : state === 'error' ? 'Try again' : 'Add to cart';
 
+  const look =
+    variant === 'outline'
+      ? `rounded-[11px] border-[1.5px] font-bold ${
+          state === 'done'
+            ? 'border-[#128a7e] bg-[#128a7e] text-white'
+            : 'border-indigo bg-white text-indigo hover:bg-indigo hover:text-white'
+        }`
+      : `w-full rounded-xl py-2.5 font-semibold ${
+          state === 'done'
+            ? 'bg-accent text-white'
+            : 'bg-[rgba(42,43,106,0.07)] text-indigo border border-[rgba(42,43,106,0.12)] hover:bg-[rgba(42,43,106,0.12)]'
+        }`;
+
   return (
     <button
       type="button"
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); add(); }}
       disabled={state === 'loading'}
-      className={`w-full rounded-xl py-2.5 text-[13px] font-semibold transition-colors disabled:opacity-60 ${
-        state === 'done'
-          ? 'bg-accent text-white'
-          : 'bg-[rgba(42,43,106,0.07)] text-indigo border border-[rgba(42,43,106,0.12)] hover:bg-[rgba(42,43,106,0.12)]'
-      }`}
+      className={`cursor-pointer text-[13px] transition-colors disabled:opacity-60 ${look} ${className}`}
     >
       {label}
     </button>

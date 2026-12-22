@@ -40,6 +40,9 @@ export interface Category {
   description: string;
   image: string;
   attributes: CategoryAttribute[];
+  // Live public products in the category (what its listing shows). Optional: an API
+  // from before the field was added leaves it out.
+  productCount?: number;
 }
 
 export interface Pagination {
@@ -67,6 +70,41 @@ export function getProducts(
   return catalogFetch<{ products: Product[]; pagination: Pagination }>(
     `/catalog/products${qs ?? ''}`,
   );
+}
+
+export interface AttributeValue {
+  _id: string;
+  slug: string;
+  label: string;
+  isActive: boolean;
+  meta?: Record<string, string>;
+}
+
+export interface Attribute {
+  _id: string;
+  name: string;
+  slug: string;
+  unit?: string;
+  values: AttributeValue[];
+}
+
+export function getAttributes(category?: string): Promise<Attribute[]> {
+  return catalogFetch<Attribute[]>(
+    category ? `/catalog/attributes?category=${encodeURIComponent(category)}` : '/catalog/attributes',
+  );
+}
+
+export function getPriceRange(): Promise<{ min: number; max: number }> {
+  return catalogFetch<{ min: number; max: number }>('/catalog/price-range');
+}
+
+// URL params the products page uses for display only (grid/list view, "browse all").
+// They never reach the API: it treats unknown keys as attribute filters.
+export const DISPLAY_PARAMS = new Set(['view', 'all']);
+
+// ₹1,299 / ₹89.50, Indian digit grouping, no trailing .00.
+export function formatInr(n: number): string {
+  return '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 }
 
 export interface VariantAttribute {
@@ -106,6 +144,8 @@ export interface ProductDetail {
     isActive: boolean;
     totalPurchases: number;
     visibility: 'public' | 'company';
+    hsn?: string;
+    gstRate?: number;
   };
   variants: ProductVariant[];
 }

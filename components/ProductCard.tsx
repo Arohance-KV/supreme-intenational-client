@@ -56,11 +56,6 @@ export default function ProductCard({ product, hrefBase = '/products', showAddTo
             </span>
             <div className="font-jbmono mt-0.5 text-[10px] text-muted">tentative price</div>
           </div>
-          {product.totalReviews > 0 && (
-            <span className="font-jbmono shrink-0 rounded-full bg-[rgba(23,155,142,.12)] px-2 py-[3px] text-[10px] text-accent">
-              ★ {product.rating.toFixed(1)}
-            </span>
-          )}
         </div>
       </Link>
 

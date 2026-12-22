@@ -22,6 +22,8 @@ export default async function HomePage() {
   let featured: Product[] = [];
   try { [categories, featured] = await Promise.all([getCategories(), getFeatured()]); }
   catch { /* leave empty; sections render their headers only */ }
+  // An empty category only leads to an empty listing. Unknown count (older API) stays.
+  categories = categories.filter((c) => c.productCount !== 0);
   const logos = await getClientLogos(); // safe(): [] if API unreachable → TrustedBy falls back
 
   // Hero cards: live featured products (bestsellers when none are featured), priced
@@ -35,7 +37,8 @@ export default async function HomePage() {
       name: c.name,
       slug: c.slug,
       image: c.image,
-      count: await getProducts(`?category=${encodeURIComponent(c.slug)}&limit=1`)
+      // productCount comes with the category; an API without it gets a listing call.
+      count: c.productCount ?? await getProducts(`?category=${encodeURIComponent(c.slug)}&limit=1`)
         .then((r) => r.pagination.total)
         .catch(() => 0),
     })),

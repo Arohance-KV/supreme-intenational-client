@@ -1,13 +1,13 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { getProductBySlug, getRelated } from '@/lib/catalog';
-import ProductCard from '@/components/ProductCard';
+import { getProductBySlug, getRelated, getCategories, formatInr, type Category, type Product } from '@/lib/catalog';
 import ProductGallery from '@/components/ProductGallery';
 import AddToCart from '@/components/AddToCart';
 import WishlistButton from '@/components/WishlistButton';
 import Reviews from '@/components/Reviews';
 import TrackView from '@/components/TrackView';
 import DcFooter from '@/components/DcFooter';
+import CatalogCard from '@/components/catalog/CatalogCard';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -26,6 +26,27 @@ export async function generateMetadata({ params }: PageProps) {
   }
 }
 
+const BENEFITS = [
+  { t: 'Bulk pricing', d: 'Better rates at scale', path: 'M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z M7.5 7.5h.01' },
+  { t: 'Self-serve quote', d: 'Instant branded PDF', path: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M9 13h6 M9 17h4' },
+  { t: 'Custom branding', d: 'Add your logo', path: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z M19 17l.7 1.8 1.8.7-1.8.7L19 22l-.7-1.8-1.8-.7 1.8-.7z' },
+];
+
+// Collapsible section (native <details>: works without JS, keyboard and screen-reader ready).
+function Section({ title, open, children }: { title: string; open?: boolean; children: React.ReactNode }) {
+  return (
+    <details open={open} className="group border-b border-[#eceef6]">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] font-bold text-ink [&::-webkit-details-marker]:hidden">
+        {title}
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-slate transition-transform group-open:rotate-180">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </summary>
+      <div className="pb-6">{children}</div>
+    </details>
+  );
+}
+
 export default async function ProductPage({ params }: PageProps) {
   const { slug } = await params;
 
@@ -40,137 +61,146 @@ export default async function ProductPage({ params }: PageProps) {
   // No product photos? Show the variants' photos instead (variants arrive cheapest first).
   const images = product.images.length ? product.images : [...new Set(variants.flatMap((v) => v.images))];
 
-  let related: Awaited<ReturnType<typeof getRelated>> = [];
-  try {
-    related = await getRelated(slug);
-  } catch {
-    // best-effort
+  // Both are best-effort: the page still renders without a category name or a related shelf.
+  const [related, categories] = await Promise.all([
+    getRelated(slug).catch(() => [] as Product[]),
+    getCategories().catch(() => [] as Category[]),
+  ]);
+  const category = categories.find((c) => c._id === product.category);
+  const categoryHref = category ? `/products?category=${encodeURIComponent(category.slug)}` : '/products';
+
+  // Specs come from the variants that can be bought.
+  const live = variants.filter((v) => v.isActive);
+  const pool = live.length ? live : variants;
+  const attrRows: { name: string; values: string[] }[] = [];
+  for (const v of pool) {
+    for (const a of v.attributes) {
+      let row = attrRows.find((r) => r.name === a.attributeName);
+      if (!row) { row = { name: a.attributeName, values: [] }; attrRows.push(row); }
+      if (!row.values.includes(a.valueLabel)) row.values.push(a.valueLabel);
+    }
   }
+  const prices = pool.map((v) => v.flashSalePrice ?? v.price).filter((p) => p > 0);
+  const lo = prices.length ? Math.min(...prices) : 0;
+  const hi = prices.length ? Math.max(...prices) : 0;
+  const minMoq = pool.length ? Math.min(...pool.map((v) => v.moq)) : 1;
+
+  const specs: { label: string; value: React.ReactNode }[] = [
+    ...(category ? [{ label: 'Category', value: <Link href={categoryHref} className="text-indigo no-underline hover:underline">{category.name}</Link> }] : []),
+    ...attrRows.map((r) => ({ label: r.name, value: r.values.join(', ') })),
+    ...(pool.length > 1 ? [{ label: 'Options', value: `${pool.length} variants` }] : []),
+    ...(hi > lo ? [{ label: 'Price range', value: `${formatInr(lo)} – ${formatInr(hi)} per piece` }] : []),
+    { label: 'Minimum order', value: `${minMoq} ${minMoq === 1 ? 'piece' : 'pieces'}` },
+    ...(pool.length === 1 && pool[0].sku ? [{ label: 'SKU', value: pool[0].sku }] : []),
+    ...(product.hsn ? [{ label: 'HSN code', value: product.hsn }] : []),
+    ...(typeof product.gstRate === 'number' ? [{ label: 'GST', value: `${product.gstRate}%` }] : []),
+  ];
+
+  const more = [
+    ['Details', product.details],
+    ['Materials', product.materials],
+    ['Shipping & delivery', product.shipping],
+  ].filter(([, body]) => body?.trim()) as [string, string][];
 
   return (
-    <main className="font-display relative min-h-screen w-full overflow-x-hidden bg-[#eef0f8] text-ink selection:bg-[rgba(23,155,142,0.22)]">
+    // overflow-x-clip (not hidden) keeps the sticky columns working.
+    <main className="font-display relative min-h-screen w-full overflow-x-clip bg-white text-ink selection:bg-[rgba(23,155,142,0.22)]">
       <TrackView slug={slug} />
 
-      {/* ambient background */}
-      <div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(55%_45%_at_0%_0%,rgba(58,60,152,.16),transparent_60%),radial-gradient(50%_45%_at_100%_6%,rgba(20,155,142,.16),transparent_60%),linear-gradient(180deg,#eef0f8_0%,#f2f1f7_50%,#eef0f8_100%)]" />
-      <div className="pointer-events-none fixed -left-[120px] -top-[160px] z-0 h-[500px] w-[500px] animate-blob1 rounded-full bg-[radial-gradient(circle,rgba(58,60,152,.16),transparent_70%)] blur-[20px]" />
+      <div className="mx-auto max-w-[1320px] px-4 pb-16 sm:px-6 lg:px-10">
+        {/* Hero: gallery left (sticky on desktop), buying column right */}
+        <section className="grid gap-6 pt-0 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12 lg:pt-8 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-16">
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <ProductGallery images={images} name={product.name} slug={product.slug} />
+          </div>
 
-      <div className="relative z-[1] mx-auto max-w-[1440px] px-4 pb-10 pt-5 sm:px-6 sm:pt-10 lg:px-8">
-        {/* Breadcrumb */}
-        <nav className="mb-4 flex items-center gap-1.5 text-[13px] text-muted sm:mb-6 sm:text-sm">
-          <Link href="/" className="no-underline transition-colors hover:text-indigo">Home</Link>
-          <span>/</span>
-          <Link href="/products" className="no-underline transition-colors hover:text-indigo">Products</Link>
-          <span>/</span>
-          <span className="truncate font-medium text-slate">{product.name}</span>
-        </nav>
-
-        {/* Product Hero */}
-        <div className="flex flex-col gap-5 lg:flex-row lg:gap-8">
-          {/* Image Gallery */}
-          <ProductGallery images={images} name={product.name} slug={product.slug}>
-            <WishlistButton productId={product._id} />
-          </ProductGallery>
-
-          {/* Product Info */}
-          <div className="flex flex-1 flex-col gap-4 rounded-[18px] border border-white/80 bg-white/55 p-4 shadow sm:gap-5 sm:rounded-[22px] sm:p-7 sm:shadow-[0_14px_44px_rgba(34,36,90,.1)] backdrop-blur-[16px]">
-            <div className="flex items-center gap-3">
-              <p className="font-jbmono text-[11px] uppercase tracking-[.14em] text-accent">Catalogue</p>
-              {product.badge && (
-                <span className="font-jbmono w-fit rounded-full bg-[rgba(42,43,106,.1)] px-3 py-1 text-[11px] font-medium text-indigo">
-                  {product.badge.label}
-                </span>
+          <div className="flex min-w-0 flex-col">
+            {/* Head, after lululemon / Faire on Mobbin: the breadcrumb sits in the buying
+                column above the title, the badge is a small label, the heart sits beside the name. */}
+            <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate">
+              <Link href="/products" className="text-slate underline decoration-[#cfd1e6] underline-offset-4 hover:text-ink">Products</Link>
+              {category && (
+                <>
+                  <span aria-hidden="true" className="text-[#b4b6cc]">/</span>
+                  <Link href={categoryHref} className="text-slate underline decoration-[#cfd1e6] underline-offset-4 hover:text-ink">{category.name}</Link>
+                </>
               )}
+            </nav>
+            {product.badge && (
+              <span className="mt-4 text-[13px] font-bold text-[#0f7c72]">{product.badge.label}</span>
+            )}
+            <div className={`flex items-start justify-between gap-4 ${product.badge ? 'mt-1' : 'mt-4'}`}>
+              <h1 className="m-0 text-[26px] font-bold leading-[1.18] tracking-[-.02em] text-ink sm:text-[30px]">
+                {product.name}
+              </h1>
+              {/* ring, not border: WishlistButton's base classes set border-0. */}
+              <WishlistButton productId={product._id} className="mt-0.5 h-11 w-11 shrink-0 ring-1 ring-inset ring-[#dcdeee] hover:ring-ink" />
             </div>
 
-            <h1 className="text-[26px] font-extrabold tracking-[-.02em] text-ink sm:text-[32px]">{product.name}</h1>
+            <div className="mt-6">
+              <AddToCart variants={variants} quoteHref="/quotation" stickyBar productName={product.name} image={images[0]} />
+            </div>
 
-            {/* Rating */}
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-0.5">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <svg
-                    key={star}
-                    className={`h-4 w-4 ${
-                      star <= Math.round(product.rating) ? 'text-[#e0a33b]' : 'text-line'
-                    }`}
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
-                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+            <ul className="m-0 mt-8 flex list-none flex-col gap-4 p-0">
+              {BENEFITS.map((b) => (
+                <li key={b.t} className="flex items-start gap-3">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-px shrink-0 text-[#0f7c72]">
+                    <path d={b.path} />
                   </svg>
-                ))}
-              </div>
-              <span className="text-sm text-slate">
-                {product.rating.toFixed(1)} ({product.totalReviews} review
-                {product.totalReviews !== 1 ? 's' : ''})
-              </span>
-            </div>
+                  <span className="text-[14px] leading-snug text-slate">
+                    <span className="font-semibold text-ink">{b.t}</span> · {b.d}
+                  </span>
+                </li>
+              ))}
+            </ul>
 
-            {/* Description */}
             {product.description && (
-              <p className="text-sm leading-relaxed text-slate">{product.description}</p>
+              <p className="m-0 mt-8 whitespace-pre-line text-[15px] leading-[1.7] text-slate">{product.description}</p>
             )}
 
-            {/* Add to Cart with Variant Selector */}
-            <AddToCart variants={variants} />
-
-            {/* B2B benefits */}
-            <div className="mt-1 grid gap-3 border-t border-line pt-4 sm:grid-cols-3 sm:pt-5">
-              {[
-                { t: 'Bulk pricing', d: 'Better rates at scale' },
-                { t: 'Self-serve quote', d: 'Instant branded PDF' },
-                { t: 'Custom branding', d: 'Add your logo' },
-              ].map((b) => (
-                <div key={b.t} className="flex items-center gap-3 text-left sm:block sm:text-center">
-                  <div className="flex h-9 w-9 flex-none items-center justify-center rounded-[11px] bg-[rgba(23,155,142,.12)] text-accent sm:mx-auto sm:mb-1.5">✓</div>
-                  <div className="text-[13px] font-bold leading-tight text-ink">{b.t}</div>
-                  <div className="text-[11px] leading-tight text-muted">{b.d}</div>
-                </div>
+            <div className="mt-6 border-t border-[#eceef6]">
+              <Section title="Specifications" open>
+                <dl className="m-0">
+                  {specs.map((s) => (
+                    <div key={s.label} className="grid grid-cols-[minmax(0,130px)_minmax(0,1fr)] gap-4 py-2 text-[14px]">
+                      <dt className="text-slate">{s.label}</dt>
+                      <dd className="m-0 font-medium text-ink">{s.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Section>
+              {more.map(([title, body]) => (
+                <Section key={title} title={title}>
+                  <p className="m-0 whitespace-pre-line text-[14px] leading-[1.7] text-slate">{body}</p>
+                </Section>
               ))}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Additional Details */}
-        {(product.details || product.materials || product.shipping) && (
-          <div className="mt-8 grid gap-4 sm:mt-12 sm:grid-cols-3 sm:gap-6">
-            {([
-              ['Details', '⌁', product.details],
-              ['Materials', '▦', product.materials],
-              ['Shipping', '◎', product.shipping],
-            ] as const)
-              .filter(([, , body]) => body)
-              .map(([title, icon, body]) => (
-                <div key={title} className="rounded-[18px] border border-white/80 bg-white/55 p-5 shadow-[0_8px_26px_rgba(34,36,90,.06)] sm:p-6 backdrop-blur-[14px]">
-                  <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-[11px] bg-[linear-gradient(135deg,#2a2b6a,#3a3c98)] text-white">{icon}</div>
-                  <h3 className="mb-1.5 font-bold text-ink">{title}</h3>
-                  <p className="text-sm leading-relaxed text-slate">{body}</p>
-                </div>
-              ))}
-          </div>
-        )}
-
-        {/* Reviews */}
-        <div className="mt-8 sm:mt-12">
+        <section className="mt-16 border-t border-[#eceef6] pt-12 lg:mt-24">
           <Reviews slug={slug} />
-        </div>
+        </section>
 
-        {/* Related Products */}
         {related.length > 0 && (
-          <div className="mt-8 sm:mt-12">
-            <p className="font-jbmono mb-1 text-[11px] uppercase tracking-[.14em] text-accent">You may also like</p>
-            <h2 className="mb-6 text-xl font-extrabold tracking-[-.02em] text-ink">Related Products</h2>
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
-              {related.map((p) => (
-                <ProductCard key={p._id} product={p} />
-              ))}
+          <section aria-labelledby="related-heading" className="mt-16 lg:mt-20">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+              <h2 id="related-heading" className="m-0 text-[24px] font-extrabold tracking-[-.02em] text-ink">You may also like</h2>
+              {category && (
+                <Link href={categoryHref} className="text-[14px] font-semibold text-indigo no-underline hover:underline">
+                  More in {category.name} →
+                </Link>
+              )}
             </div>
-          </div>
+            <div className="-mx-4 grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:auto-cols-[minmax(200px,1fr)] sm:gap-6 sm:px-0 [&::-webkit-scrollbar]:hidden">
+              {related.map((p) => <CatalogCard key={p._id} product={p} layout="shelf" />)}
+            </div>
+          </section>
         )}
       </div>
 
-      <DcFooter />
+      {/* Bottom padding clears the pinned buy bar, which is showing once the footer is reached. */}
+      <div className="relative z-[1] bg-[#23254f] pb-[80px]"><DcFooter /></div>
     </main>
   );
 }

@@ -6,7 +6,6 @@ import { useAuth } from '@/lib/auth';
 
 interface Review {
   _id: string;
-  rating: number;
   title: string;
   body?: string;
   images?: string[];
@@ -30,29 +29,7 @@ interface ReviewsProps {
   slug: string;
 }
 
-function StarRating({ rating, onChange }: { rating: number; onChange?: (r: number) => void }) {
-  return (
-    <div className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <button
-          key={star}
-          type={onChange ? 'button' : undefined}
-          onClick={() => onChange?.(star)}
-          className={`h-6 w-6 ${onChange ? 'cursor-pointer hover:scale-110 transition-transform' : 'cursor-default'} ${
-            star <= rating ? 'text-[#e0a33b]' : 'text-line'
-          }`}
-        >
-          <svg fill="currentColor" viewBox="0 0 20 20">
-            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-          </svg>
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function ReviewForm({ slug, onSuccess }: { slug: string; onSuccess: () => void }) {
-  const [rating, setRating] = useState(5);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [formError, setFormError] = useState('');
@@ -61,12 +38,11 @@ function ReviewForm({ slug, onSuccess }: { slug: string; onSuccess: () => void }
     mutationFn: () =>
       apiFetch(`/catalog/products/${slug}/reviews`, {
         method: 'POST',
-        body: { rating, title, body: body || undefined },
+        body: { title, body: body || undefined },
       }),
     onSuccess: () => {
       setTitle('');
       setBody('');
-      setRating(5);
       setFormError('');
       onSuccess();
     },
@@ -85,64 +61,60 @@ function ReviewForm({ slug, onSuccess }: { slug: string; onSuccess: () => void }
     mutation.mutate();
   };
 
+  const field =
+    'w-full rounded-xl border border-[#dcdeee] bg-white px-3.5 py-2.5 text-[14px] text-ink outline-none transition-colors placeholder:text-[#8a8ca6] focus:border-indigo';
+
   return (
-    <form onSubmit={handleSubmit} className="font-display flex flex-col gap-4 rounded-[18px] border border-white/80 bg-white/55 p-5 backdrop-blur-[14px]">
-      <h3 className="font-bold text-ink">Write a Review</h3>
-
+    <form onSubmit={handleSubmit} className="font-display flex flex-col gap-4 rounded-[20px] bg-[#f6f7fb] p-4 sm:p-6">
       <div>
-        <label className="mb-1.5 block text-sm font-semibold text-slate">Rating</label>
-        <StarRating rating={rating} onChange={setRating} />
-      </div>
-
-      <div>
-        <label className="mb-1.5 block text-sm font-semibold text-slate">
-          Title <span className="text-[#e0524d]">*</span>
+        <label htmlFor="review-title" className="mb-1.5 block text-[13px] font-semibold text-ink">
+          Title <span className="text-[#c0392b]">*</span>
         </label>
         <input
+          id="review-title"
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={120}
           placeholder="Summary of your experience"
-          className="w-full rounded-xl border border-line bg-white/80 px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted focus:border-accent focus:bg-white"
+          className={field}
         />
       </div>
 
       <div>
-        <label className="mb-1.5 block text-sm font-semibold text-slate">Comment (optional)</label>
+        <label htmlFor="review-body" className="mb-1.5 block text-[13px] font-semibold text-ink">Comment (optional)</label>
         <textarea
+          id="review-body"
           value={body}
           onChange={(e) => setBody(e.target.value)}
           maxLength={2000}
           rows={4}
-          placeholder="Share your experience in detail..."
-          className="w-full resize-none rounded-xl border border-line bg-white/80 px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted focus:border-accent focus:bg-white"
+          placeholder="Share your experience in detail…"
+          className={`${field} resize-none`}
         />
-        <p className="mt-1 text-xs text-muted">{body.length}/2000</p>
+        <p className="m-0 mt-1 text-right text-[12px] text-[#8a8ca6]">{body.length}/2000</p>
       </div>
 
-      {(formError || mutation.isError) && (
-        <p className="text-sm text-[#e0524d]">{formError}</p>
-      )}
-
-      {mutation.isSuccess && (
-        <p className="text-sm font-semibold text-[#1a8f5a]">Review submitted successfully!</p>
-      )}
+      {(formError || mutation.isError) && <p className="m-0 text-sm text-[#c0392b]">{formError}</p>}
+      {mutation.isSuccess && <p className="m-0 text-sm font-semibold text-[#0f7c72]">Thanks, your review was submitted.</p>}
 
       <button
         type="submit"
         disabled={mutation.isPending}
-        className="w-fit rounded-xl bg-[linear-gradient(135deg,#2a2b6a,#3a3c98)] px-5 py-2 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(42,43,106,.3)] transition-colors hover:brightness-110 disabled:opacity-50"
+        className="h-11 w-fit cursor-pointer rounded-full border-0 bg-indigo px-6 text-[14px] font-bold text-white transition-colors hover:bg-[#3a3c98] disabled:opacity-50"
       >
-        {mutation.isPending ? 'Submitting...' : 'Submit Review'}
+        {mutation.isPending ? 'Submitting…' : 'Submit review'}
       </button>
     </form>
   );
 }
 
+const dateFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
 export default function Reviews({ slug }: ReviewsProps) {
   const { isLoggedIn } = useAuth();
   const queryClient = useQueryClient();
+  const [writing, setWriting] = useState(false);
 
   const { data, isLoading, isError, error } = useQuery<ReviewsResponse>({
     queryKey: ['reviews', slug],
@@ -153,42 +125,58 @@ export default function Reviews({ slug }: ReviewsProps) {
     queryClient.invalidateQueries({ queryKey: ['reviews', slug] });
   };
 
+  const total = data?.pagination.total ?? 0;
+
   return (
     <div className="font-display flex flex-col gap-6">
-      <h2 className="text-xl font-extrabold tracking-[-.02em] text-ink">
-        Reviews
-        {data?.pagination.total ? ` (${data.pagination.total})` : ''}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="m-0 text-[24px] font-extrabold tracking-[-.02em] text-ink">
+          Reviews{total > 0 && <span className="ml-2 text-[16px] font-semibold text-[#8a8ca6]">{total}</span>}
+        </h2>
+        {isLoggedIn ? (
+          <button
+            type="button"
+            onClick={() => setWriting((w) => !w)}
+            aria-expanded={writing}
+            className="h-11 cursor-pointer rounded-full border border-[#cfd1e6] bg-white px-5 text-[14px] font-bold text-ink transition-colors hover:border-indigo hover:text-indigo"
+          >
+            {writing ? 'Cancel' : 'Write a review'}
+          </button>
+        ) : (
+          <a
+            href="/login"
+            className="inline-flex h-11 items-center rounded-full border border-[#cfd1e6] bg-white px-5 text-[14px] font-bold text-ink no-underline transition-colors hover:border-indigo hover:text-indigo"
+          >
+            Sign in to write a review
+          </a>
+        )}
+      </div>
 
-      {/* Create review form, only for logged-in users */}
-      {isLoggedIn && <ReviewForm slug={slug} onSuccess={invalidate} />}
-      {!isLoggedIn && (
-        <p className="text-sm text-slate">
-          <a href="/login" className="font-semibold text-accent hover:underline">Sign in</a> to leave a review.
-        </p>
-      )}
+      {isLoggedIn && writing && <ReviewForm slug={slug} onSuccess={invalidate} />}
 
-      {/* Review List */}
       {isLoading && (
         <div className="flex flex-col gap-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-[18px] bg-white/55" />
+          {[1, 2].map((i) => (
+            <div key={i} className="h-20 animate-pulse rounded-2xl bg-[#f3f4f8]" />
           ))}
         </div>
       )}
 
       {isError && (
-        <p className="text-sm text-[#e0524d]">
+        <p className="m-0 text-sm text-[#c0392b]">
           {error instanceof ApiError ? error.message : 'Failed to load reviews.'}
         </p>
       )}
 
       {data && data.reviews.length === 0 && (
-        <p className="text-sm text-slate">No reviews yet. Be the first!</p>
+        <div className="rounded-[20px] bg-[#f6f7fb] px-5 py-8 text-center">
+          <p className="m-0 text-[15px] font-semibold text-ink">No reviews yet</p>
+          <p className="m-0 mt-1 text-[13px] text-slate">Bought this for your team? Tell other buyers how it went.</p>
+        </div>
       )}
 
       {data && data.reviews.length > 0 && (
-        <div className="flex flex-col gap-4">
+        <ul className="m-0 grid list-none gap-x-12 p-0 lg:grid-cols-2">
           {data.reviews.map((review) => {
             const authorName =
               review.reviewerName ??
@@ -196,29 +184,25 @@ export default function Reviews({ slug }: ReviewsProps) {
                 ? `${review.userId.firstName ?? ''} ${review.userId.lastName ?? ''}`.trim() ||
                   review.userId.email
                 : 'Anonymous');
+            const initial = (authorName?.trim()[0] ?? '?').toUpperCase();
 
             return (
-              <div
-                key={review._id}
-                className="flex flex-col gap-2 rounded-[18px] border border-white/80 bg-white/55 p-4 backdrop-blur-[14px]"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <StarRating rating={review.rating} />
-                    <span className="text-sm font-semibold text-ink">{review.title}</span>
-                  </div>
-                  <span className="text-xs text-muted">
-                    {new Date(review.createdAt).toLocaleDateString()}
+              <li key={review._id} className="flex flex-col gap-2 border-t border-[#eceef6] py-5">
+                <div className="flex items-center gap-3">
+                  <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#eef0fb] text-[13px] font-bold text-indigo">
+                    {initial}
                   </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-[14px] font-semibold text-ink">{authorName}</div>
+                    <div className="text-[12px] text-[#8a8ca6]">{dateFmt.format(new Date(review.createdAt))}</div>
+                  </div>
                 </div>
-                {review.body && (
-                  <p className="text-sm leading-relaxed text-slate">{review.body}</p>
-                )}
-                <p className="text-xs text-muted">{authorName}</p>
-              </div>
+                <p className="m-0 mt-1 text-[15px] font-bold text-ink">{review.title}</p>
+                {review.body && <p className="m-0 whitespace-pre-line text-[14px] leading-relaxed text-slate">{review.body}</p>}
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </div>
   );

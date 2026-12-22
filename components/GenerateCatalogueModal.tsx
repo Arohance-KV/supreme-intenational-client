@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { apiFetch, ApiError } from '@/lib/api';
+import { DISPLAY_PARAMS } from '@/lib/catalog';
 
 interface CatalogueOptions {
   productCodes: boolean;
@@ -62,7 +63,7 @@ export default function GenerateCatalogueModal({ open, onClose, cartCount }: { o
     else if (max) out.push(`Under ₹${max}`);
     else if (min) out.push(`From ₹${min}`);
     for (const key of new Set(searchParams.keys())) {
-      if (KNOWN_KEYS.has(key)) continue;
+      if (KNOWN_KEYS.has(key) || DISPLAY_PARAMS.has(key)) continue;
       for (const v of searchParams.getAll(key)) out.push(cap(v));
     }
     return out;
@@ -71,7 +72,7 @@ export default function GenerateCatalogueModal({ open, onClose, cartCount }: { o
   const filters = useMemo(() => {
     const f: Record<string, string | string[]> = {};
     for (const key of new Set(searchParams.keys())) {
-      if (key === 'sort' || key === 'page' || key === 'limit') continue;
+      if (key === 'sort' || key === 'page' || key === 'limit' || DISPLAY_PARAMS.has(key)) continue;
       const vals = searchParams.getAll(key);
       f[key] = vals.length > 1 ? vals : vals[0];
     }
@@ -81,6 +82,7 @@ export default function GenerateCatalogueModal({ open, onClose, cartCount }: { o
   const countQs = useMemo(() => {
     const p = new URLSearchParams(searchParams.toString());
     p.delete('page');
+    DISPLAY_PARAMS.forEach((k) => p.delete(k));
     p.set('limit', '1');
     return p.toString();
   }, [searchParams]);
