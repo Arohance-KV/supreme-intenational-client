@@ -1,10 +1,13 @@
+import { ApiError } from './api';
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4010';
 
 async function catalogFetch<T>(path: string): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, { next: { revalidate: 60 } });
-  const json = await res.json();
-  if (!res.ok || json.success === false) {
-    throw new Error(json.message ?? 'Catalog fetch failed');
+  // A proxy error page is HTML, not JSON. The status lets pages tell "missing" from "API down".
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json || json.success === false) {
+    throw new ApiError(json?.message ?? 'Catalog fetch failed', res.status);
   }
   return json.data as T;
 }
@@ -133,6 +136,13 @@ export interface ProductVariant {
   flashSaleEndsAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+// What the variant costs at `now`. Mirrors the server's getEffectivePrice: a flash price
+// only counts until its end time, even though the field stays set afterwards.
+export function livePrice(v: ProductVariant, now: number): { price: number; compareAt: number } {
+  const onSale = v.flashSalePrice != null && v.flashSaleEndsAt != null && Date.parse(v.flashSaleEndsAt) > now;
+  return onSale ? { price: v.flashSalePrice!, compareAt: v.price } : { price: v.price, compareAt: v.originalPrice };
 }
 
 export interface ProductDetail {

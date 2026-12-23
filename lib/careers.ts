@@ -41,6 +41,7 @@ export interface ApplyInput {
   openingId?: string;
   coverLetter?: string;
   resume: File;
+  website?: string; // honeypot
 }
 
 export function useApplyToJob() {
@@ -55,6 +56,7 @@ export function useApplyToJob() {
       if (input.isdCode) fd.append('isdCode', input.isdCode);
       if (input.phoneNumber) fd.append('phoneNumber', input.phoneNumber);
       if (input.coverLetter) fd.append('coverLetter', input.coverLetter);
+      if (input.website) fd.append('website', input.website);
       fd.append('iss', 'careers');
 
       const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4010';

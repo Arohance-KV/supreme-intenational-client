@@ -2,7 +2,7 @@
 import { use, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useEmployeeProduct, useEmployeeRelated } from '@/lib/employee/catalog';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, ApiError } from '@/lib/api';
 import AddToCart from '@/components/AddToCart';
 import ProductCard from '@/components/ProductCard';
 import { EMPLOYEE_CART } from '@/components/AddToCartMini';
@@ -15,7 +15,7 @@ interface PageProps {
 export default function EmployeeProductPage({ params }: PageProps) {
   const { slug } = use(params);
 
-  const { data, isLoading, isError } = useEmployeeProduct(slug);
+  const { data, isLoading, error, refetch } = useEmployeeProduct(slug);
   const { data: relatedData } = useEmployeeRelated(slug);
   const [activeImage, setActiveImage] = useState(0);
 
@@ -38,7 +38,19 @@ export default function EmployeeProductPage({ params }: PageProps) {
     );
   }
 
-  if (isError || !data) {
+  if (!data && error && !(error instanceof ApiError && error.status === 404)) {
+    return (
+      <div className="min-h-screen bg-[#eef0f8] flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-lg font-semibold text-ink">We couldn&apos;t load this product</p>
+          <p className="text-sm text-slate mt-1">Please check your connection and try again.</p>
+          <button type="button" onClick={() => refetch()} className="mt-4 cursor-pointer rounded-full border-0 bg-indigo px-6 py-3 text-sm font-bold text-white">Try again</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!data) {
     return (
       <div className="min-h-screen bg-[#eef0f8] flex items-center justify-center">
         <div className="text-center">

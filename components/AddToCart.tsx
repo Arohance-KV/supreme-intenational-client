@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, ApiError } from '@/lib/api';
-import type { ProductVariant } from '@/lib/catalog';
+import { livePrice, type ProductVariant } from '@/lib/catalog';
 
 // Preset quantities offered in the dropdown (those at or above the MOQ are used).
 const QTY_STEPS = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000];
@@ -128,6 +128,16 @@ export default function AddToCart({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: cartQueryKey }),
   });
 
+  // Re-price the moment a flash sale ends, for a page left open or served from cache.
+  const [now, setNow] = useState(() => Date.now());
+  const nextEnd = Math.min(...variants.map((v) => Date.parse(v.flashSaleEndsAt ?? '')).filter((t) => t > now));
+  useEffect(() => {
+    if (!Number.isFinite(nextEnd)) return;
+    // setTimeout can't hold more than ~24 days; a longer wait just re-checks early.
+    const timer = setTimeout(() => setNow(Date.now()), Math.min(Math.max(0, nextEnd - Date.now()), 2 ** 31 - 1));
+    return () => clearTimeout(timer);
+  }, [nextEnd, now]);
+
   // The buy bar shows while the real buttons are off screen (above or below).
   const actionsRef = useRef<HTMLDivElement>(null);
   const [actionsInView, setActionsInView] = useState(true);
@@ -149,8 +159,7 @@ export default function AddToCart({
   }
 
   const floor = enforceMoq ? selected.moq : 1;
-  const effectivePrice = selected.flashSalePrice ?? selected.price;
-  const compareAt = selected.flashSalePrice ? selected.price : selected.originalPrice;
+  const { price: effectivePrice, compareAt } = livePrice(selected, now);
   const hasDiscount = compareAt > effectivePrice;
   const savingsPct = hasDiscount ? Math.round(((compareAt - effectivePrice) / compareAt) * 100) : 0;
   const orderTotal = effectivePrice * (Number.isFinite(qty) ? qty : floor);

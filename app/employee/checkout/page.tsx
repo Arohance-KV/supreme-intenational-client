@@ -269,7 +269,7 @@ export default function EmployeeCheckoutPage() {
                     <p className="text-xs text-slate">Qty: {item.qty}</p>
                   </div>
                   <p className="text-sm font-medium text-ink whitespace-nowrap">
-                    ₹{(item.priceSnapshot * item.qty).toFixed(2)}
+                    ₹{(item.currentPrice * item.qty).toFixed(2)}
                   </p>
                 </li>
               ))}

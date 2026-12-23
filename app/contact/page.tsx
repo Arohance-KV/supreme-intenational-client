@@ -3,22 +3,29 @@
 import { useState } from 'react';
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import DcFooter from '@/components/DcFooter';
+import HoneypotField from '@/components/HoneypotField';
+import { useSendContact, type ContactInput } from '@/lib/contact';
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-jakarta' });
 const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'], variable: '--font-mono-jb' });
 
 const field = 'w-full rounded-xl border border-line bg-white/80 px-3.5 text-sm outline-none transition-colors placeholder:text-muted focus:border-accent focus:bg-white';
-const label = 'mb-1.5 text-xs font-semibold text-slate';
+const label = 'mb-1.5 block text-xs font-semibold text-slate';
+const blank: ContactInput = { fullName: '', company: '', email: '', phoneNumber: '', message: '', website: '' };
 const cities = ['Ahmedabad', 'Chennai', 'Hyderabad', 'Mumbai', 'Pune'];
 
 export default function ContactPage() {
-  const [sent, setSent] = useState(false);
+  const [form, setForm] = useState(blank);
+  const send = useSendContact();
+  const sent = send.isSuccess;
 
-  // ponytail: visual stub, mirrors the mockup's local feedback. Wire to a real
-  // contact endpoint when one exists; no backend is defined for this form yet.
-  const submit = () => {
-    setSent(true);
-    setTimeout(() => setSent(false), 2200);
+  const set = (key: keyof ContactInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    if (!send.isIdle) send.reset(); // editing starts a new request
+    setForm({ ...form, [key]: e.target.value });
+  };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    send.mutate(form, { onSuccess: () => setForm(blank) });
   };
 
   return (
@@ -32,38 +39,33 @@ export default function ContactPage() {
         <section className="pb-[26px] pt-11">
           <div className="font-jbmono mb-4 text-[11px] uppercase tracking-[.22em] text-accent">Contact</div>
           <h1 className="mb-3 text-[32px] font-extrabold leading-[1.08] tracking-[-.03em] sm:text-[48px] sm:leading-[1.04]">Let&apos;s talk gifting.</h1>
-          <p className="m-0 max-w-[56ch] text-[17px] text-slate">Send a quick brief or a sample product, our team replies within a day.</p>
+          <p className="m-0 max-w-[56ch] text-[17px] text-slate">Send a quick brief, our team replies within a day.</p>
         </section>
 
         <div className="grid grid-cols-1 items-start gap-5 pb-5 md:grid-cols-[1.2fr_1fr]">
           {/* quick quote form */}
-          <div className="rounded-[22px] border border-white/80 bg-white/55 p-7 shadow-[0_14px_44px_rgba(34,36,90,.1)] backdrop-blur-[16px]">
+          <form onSubmit={submit} className="relative rounded-[22px] border border-white/80 bg-white/55 p-7 shadow-[0_14px_44px_rgba(34,36,90,.1)] backdrop-blur-[16px]">
             <div className="mb-[18px] text-[17px] font-extrabold">Quick quote request</div>
+            <HoneypotField value={form.website} onChange={(website) => setForm({ ...form, website })} />
             <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div><div className={label}>Name</div><input className={`${field} h-11`} placeholder="Your name" /></div>
-              <div><div className={label}>Company</div><input className={`${field} h-11`} placeholder="Company name" /></div>
-              <div><div className={label}>Work email</div><input className={`${field} h-11`} placeholder="you@company.com" /></div>
-              <div><div className={label}>Phone</div><input className={`${field} h-11`} placeholder="+91" /></div>
+              <label><span className={label}>Name</span><input className={`${field} h-11`} placeholder="Your name" required maxLength={120} autoComplete="name" value={form.fullName} onChange={set('fullName')} /></label>
+              <label><span className={label}>Company</span><input className={`${field} h-11`} placeholder="Company name" maxLength={150} autoComplete="organization" value={form.company} onChange={set('company')} /></label>
+              <label><span className={label}>Work email</span><input className={`${field} h-11`} placeholder="you@company.com" type="email" required autoComplete="email" value={form.email} onChange={set('email')} /></label>
+              <label><span className={label}>Phone</span><input className={`${field} h-11`} placeholder="+91" type="tel" maxLength={20} autoComplete="tel" value={form.phoneNumber} onChange={set('phoneNumber')} /></label>
             </div>
-            <div className="mb-3">
-              <div className={label}>What do you need?</div>
-              <textarea className={`${field} h-[88px] resize-none py-3`} placeholder="Quantities, deadline, branding, budget…" />
-            </div>
-            <label className="mb-[18px] flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line bg-white/40 p-3.5">
-              <span className="flex h-[38px] w-[38px] items-center justify-center rounded-[10px] bg-[rgba(23,155,142,.12)] text-base text-accent">⬆</span>
-              <div>
-                <div className="text-[13px] font-semibold">Upload a sample product image</div>
-                <div className="text-[11px] text-muted">PNG / JPG, we&apos;ll source a match</div>
-              </div>
-              <input type="file" accept="image/png,image/jpeg" className="hidden" />
+            <label className="mb-[18px] block">
+              <span className={label}>What do you need?</span>
+              <textarea className={`${field} h-[88px] resize-none py-3`} placeholder="Quantities, deadline, branding, budget…" required maxLength={5000} value={form.message} onChange={set('message')} />
             </label>
+            {send.isError && <p role="alert" className="mb-3 mt-0 text-sm font-semibold text-[#c0392b]">{send.error.message}</p>}
             <button
-              onClick={submit}
-              className={`w-full cursor-pointer rounded-[13px] p-[15px] text-[15px] font-bold text-white shadow-[0_12px_28px_rgba(42,43,106,.3)] transition-colors ${sent ? 'bg-[linear-gradient(135deg,#176054,#179b8e)]' : 'bg-[linear-gradient(135deg,#2a2b6a,#3a3c98)]'}`}
+              type="submit"
+              disabled={send.isPending}
+              className={`w-full cursor-pointer rounded-[13px] p-[15px] text-[15px] font-bold text-white shadow-[0_12px_28px_rgba(42,43,106,.3)] transition-colors disabled:opacity-60 ${sent ? 'bg-[linear-gradient(135deg,#176054,#179b8e)]' : 'bg-[linear-gradient(135deg,#2a2b6a,#3a3c98)]'}`}
             >
-              {sent ? "✓ Request sent, we'll reply within a day" : 'Send request'}
+              {sent ? "✓ Request sent, we'll reply within a day" : send.isPending ? 'Sending…' : 'Send request'}
             </button>
-          </div>
+          </form>
 
           {/* offices + map */}
           <div className="flex flex-col gap-4">

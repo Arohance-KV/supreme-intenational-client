@@ -1,12 +1,14 @@
 // Public, website-facing content reads (client logos, case studies, blogs).
 // Server-component fetch with ISR, mirroring lib/catalog.ts. Popups are fetched
 // separately on the client (SitePopupHost) since they drive interactivity.
+import { ApiError } from './api';
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4010';
 
 async function contentFetch<T>(path: string): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, { next: { revalidate: 60 } });
-  const json = await res.json();
-  if (!res.ok || json.success === false) throw new Error(json.message ?? 'Content fetch failed');
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json || json.success === false) throw new ApiError(json?.message ?? 'Content fetch failed', res.status);
   return json.data as T;
 }
 
@@ -32,6 +34,12 @@ export function getCaseStudies(): Promise<CaseStudy[]> {
 export function getBlogs(page = 1): Promise<BlogList> {
   return safe(contentFetch<BlogList>(`/blogs?page=${page}&limit=12`), { blogs: [], pagination: { total: 0, page: 1, limit: 12, pages: 0 } });
 }
-export function getBlogBySlug(slug: string): Promise<Blog | null> {
-  return safe(contentFetch<Blog>(`/blogs/${slug}`), null);
+// null only when the post doesn't exist; an API failure throws, so it isn't shown as a 404.
+export async function getBlogBySlug(slug: string): Promise<Blog | null> {
+  try {
+    return await contentFetch<Blog>(`/blogs/${slug}`);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
 }

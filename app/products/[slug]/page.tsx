@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { getProductBySlug, getRelated, getCategories, formatInr, type Category, type Product } from '@/lib/catalog';
+import { getProductBySlug, getRelated, getCategories, formatInr, livePrice, type Category, type Product } from '@/lib/catalog';
+import { ApiError } from '@/lib/api';
 import ProductGallery from '@/components/ProductGallery';
 import AddToCart from '@/components/AddToCart';
 import WishlistButton from '@/components/WishlistButton';
@@ -13,6 +14,9 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
+// Only a real 404 means "no such product"; anything else is the API having a problem.
+const isMissing = (err: unknown) => err instanceof ApiError && err.status === 404;
+
 export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
   try {
@@ -21,8 +25,8 @@ export async function generateMetadata({ params }: PageProps) {
       title: product.name,
       description: product.description?.slice(0, 160) ?? product.name,
     };
-  } catch {
-    return { title: 'Product not found' };
+  } catch (err) {
+    return { title: isMissing(err) ? 'Product not found' : 'Supreme International' };
   }
 }
 
@@ -53,8 +57,9 @@ export default async function ProductPage({ params }: PageProps) {
   let detail: Awaited<ReturnType<typeof getProductBySlug>>;
   try {
     detail = await getProductBySlug(slug);
-  } catch {
-    notFound();
+  } catch (err) {
+    if (isMissing(err)) notFound();
+    throw err; // shows app/error.tsx with a retry button
   }
 
   const { product, variants } = detail;
@@ -80,7 +85,9 @@ export default async function ProductPage({ params }: PageProps) {
       if (!row.values.includes(a.valueLabel)) row.values.push(a.valueLabel);
     }
   }
-  const prices = pool.map((v) => v.flashSalePrice ?? v.price).filter((p) => p > 0);
+  // eslint-disable-next-line react-hooks/purity -- server component, rendered once per request
+  const now = Date.now();
+  const prices = pool.map((v) => livePrice(v, now).price).filter((p) => p > 0);
   const lo = prices.length ? Math.min(...prices) : 0;
   const hi = prices.length ? Math.max(...prices) : 0;
   const minMoq = pool.length ? Math.min(...pool.map((v) => v.moq)) : 1;

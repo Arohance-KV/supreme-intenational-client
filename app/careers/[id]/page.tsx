@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import HoneypotField from '@/components/HoneypotField';
 import DcFooter from '@/components/DcFooter';
 import { useJob, useApplyToJob } from '@/lib/careers';
 import { ApiError } from '@/lib/api';
@@ -18,7 +19,7 @@ export default function CareerDetailPage() {
   const { data: job, isLoading, isError } = useJob(id);
   const apply = useApplyToJob();
 
-  const [form, setForm] = useState({ fullName: '', email: '', isdCode: '', phoneNumber: '', coverLetter: '' });
+  const [form, setForm] = useState({ fullName: '', email: '', isdCode: '', phoneNumber: '', coverLetter: '', website: '' });
   const [resume, setResume] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -36,7 +37,7 @@ export default function CareerDetailPage() {
         fullName: form.fullName, email: form.email,
         isdCode: form.isdCode || undefined, phoneNumber: form.phoneNumber || undefined,
         coverLetter: form.coverLetter || undefined,
-        position: job?.title ?? '', openingId: id, resume,
+        position: job?.title ?? '', openingId: id, resume, website: form.website || undefined,
       });
       setDone(true);
     } catch (err) {
@@ -95,7 +96,8 @@ export default function CareerDetailPage() {
                     <Link href="/careers" className="mt-3 inline-block text-sm font-semibold text-indigo">Back to careers →</Link>
                   </div>
                 ) : (
-                  <form onSubmit={submit} className="space-y-4">
+                  <form onSubmit={submit} className="relative space-y-4">
+                    <HoneypotField value={form.website} onChange={(website) => setForm({ ...form, website })} />
                     {error && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <label className="block"><span className="mb-1.5 block text-xs font-semibold text-slate">Full name *</span><input className={inputCls} value={form.fullName} onChange={set('fullName')} /></label>

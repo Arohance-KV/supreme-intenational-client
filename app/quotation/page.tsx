@@ -96,7 +96,7 @@ export default function QuotationPage() {
                   <p className="text-sm text-gray-500">Qty: {item.qty}</p>
                 </div>
                 <p className="font-semibold text-gray-900">
-                  {formatPrice(item.priceSnapshot * item.qty)}
+                  {formatPrice(item.currentPrice * item.qty)}
                 </p>
               </div>
             ))}

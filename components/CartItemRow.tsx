@@ -54,18 +54,18 @@ export default function CartItemRow({ item, setQty, remove, enforceMoq, productH
           <p className="text-muted font-jbmono text-[11px]">{item.attributeLabels.join(' / ')}</p>
         )}
         <p className="text-sm font-medium text-ink mt-1">
-          Unit price: {formatPrice(item.priceSnapshot)}
+          Unit price: {formatPrice(item.currentPrice)}
         </p>
         {item.priceChanged && (
           <p className="text-xs text-amber-600 mt-0.5">
-            Price changed, current: {formatPrice(item.currentPrice)}
+            Price changed, was {formatPrice(item.priceSnapshot)} when you added it
           </p>
         )}
       </div>
 
       {/* Qty + total + remove */}
       <div className="flex w-full flex-row-reverse items-center justify-between gap-3 border-t border-line pt-3 sm:w-auto sm:flex-col sm:items-end sm:justify-between sm:border-0 sm:pt-0 flex-shrink-0">
-        <p className="font-extrabold text-ink">{formatPrice(item.priceSnapshot * item.qty)}</p>
+        <p className="font-extrabold text-ink">{formatPrice(item.currentPrice * item.qty)}</p>
 
         {/* Qty stepper */}
         <div className="flex items-center gap-1">
