@@ -37,6 +37,8 @@ export function openRazorpay(opts: {
     name: opts.name,
     handler: opts.onSuccess,
     modal: { ondismiss: opts.onDismiss },
+    // Seconds. Must stay below the server's 30-minute abandoned-order limit.
+    timeout: 20 * 60,
   });
   rzp.open();
 }

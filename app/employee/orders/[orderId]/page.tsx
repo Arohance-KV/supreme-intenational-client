@@ -3,7 +3,8 @@
 import { use } from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
-import { useOrder, useRetryPayment, useVerifyPayment } from '@/lib/employee/orders';
+import { useCancelOrder, useOrder, useRetryPayment, useVerifyPayment } from '@/lib/employee/orders';
+import { ApiError } from '@/lib/api';
 import { loadRazorpay, openRazorpay } from '@/lib/employee/razorpay';
 import { glass, eyebrow, pageWrap, primaryBtn } from '@/components/employee/ui';
 import { StatusChip } from '@/components/StatusChip';
@@ -82,17 +83,23 @@ function TerminalBanner({ status, paymentStatus }: { status: string; paymentStat
   );
 }
 
-function isRetriable(status: string, paymentStatus?: string) {
-  return status === 'cancelled' || paymentStatus === 'failed';
+function isRetriable(status: string, paymentStatus?: string, walletRefundedAt?: string | null) {
+  return status === 'pending' && !walletRefundedAt && (paymentStatus === 'pending' || paymentStatus === 'failed');
 }
 
 export default function OrderDetailPage({ params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = use(params);
-  const { alert } = useConfirm();
+  const { alert, confirm } = useConfirm();
   const queryClient = useQueryClient();
   const { data: order, isLoading, isError } = useOrder(orderId);
   const retry = useRetryPayment();
   const verifyPayment = useVerifyPayment();
+  const cancel = useCancelOrder();
+
+  // What was paid through Razorpay, i.e. the part the wallet did not cover.
+  const paidOnline = order?.payment?.status === 'paid' && order.payment.gateway !== 'wallet'
+    ? order.billing.total - (order.walletApplied ?? 0)
+    : 0;
 
   async function handleRetry() {
     try {
@@ -114,8 +121,26 @@ export default function OrderDetailPage({ params }: { params: Promise<{ orderId:
         },
         onDismiss: () => { queryClient.invalidateQueries({ queryKey: ['employee', 'order', orderId] }); },
       });
-    } catch {
-      await alert({ title: 'Retry failed', message: 'Could not initiate retry. Please try again.' });
+    } catch (err) {
+      await alert({ title: 'Payment not started', message: err instanceof ApiError ? err.message : 'Could not start the payment. Please try again.' });
+    }
+  }
+
+  async function handleCancel() {
+    const ok = await confirm({
+      title: 'Cancel order',
+      message: paidOnline > 0
+        ? `Cancel this order? The ${fmt(paidOnline)} you paid online is not refunded right away. Our team reviews it first.`
+        : 'Cancel this order? This cannot be undone.',
+      confirmLabel: 'Cancel order',
+      cancelLabel: 'Keep order',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    try {
+      await cancel.mutateAsync({ orderId });
+    } catch (err) {
+      await alert({ title: 'Order not cancelled', message: err instanceof ApiError ? err.message : 'Could not cancel the order. Please try again.' });
     }
   }
 
@@ -135,7 +160,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ orderId:
     );
   }
 
-  const showRetry = isRetriable(order.status, order.payment?.status);
+  const showRetry = isRetriable(order.status, order.payment?.status, order.walletRefundedAt);
+  const canCancel = order.status === 'pending' || order.status === 'confirmed';
   const isTerminal = ['cancelled', 'refunded'].includes(order.status) || order.payment?.status === 'failed';
   const isPending = order.status === 'pending';
   const saved = (order.billing?.couponDiscount ?? 0) + (order.walletApplied ?? 0);
@@ -180,15 +206,34 @@ export default function OrderDetailPage({ params }: { params: Promise<{ orderId:
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
                     </svg>
-                    <p className="text-sm font-medium text-[#b5801e]">Payment processing, confirming your order…</p>
+                    <p className="text-sm font-medium text-[#b5801e]">
+                      Waiting for payment. If you have already paid, this page updates shortly.
+                      {!!order.walletApplied && ' Unpaid orders are cancelled after about 30 minutes and your wallet amount is returned.'}
+                    </p>
                   </div>
                 )}
               </section>
             )}
 
+            {order.status === 'cancelled' && paidOnline > 0 && (
+              <p className="rounded-[14px] border border-[rgba(224,163,59,.3)] bg-[rgba(224,163,59,.12)] px-4 py-3 text-sm font-medium text-[#8a5f12]">
+                You paid {fmt(paidOnline)} online for this order. It has not been refunded yet: our team is reviewing it.
+              </p>
+            )}
+
             {showRetry && (
-              <button onClick={handleRetry} disabled={retry.isPending} className={`${primaryBtn} w-full py-3`}>
-                {retry.isPending ? 'Opening payment…' : 'Retry payment'}
+              <button onClick={handleRetry} disabled={retry.isPending || cancel.isPending} className={`${primaryBtn} w-full py-3`}>
+                {retry.isPending ? 'Opening payment…' : order.payment?.status === 'failed' ? 'Retry payment' : 'Complete payment'}
+              </button>
+            )}
+
+            {canCancel && (
+              <button
+                onClick={handleCancel}
+                disabled={cancel.isPending || retry.isPending}
+                className="w-full rounded-[13px] border border-line bg-white/60 px-4 py-3 text-sm font-semibold text-[#c23f3a] transition-colors hover:bg-white disabled:opacity-50"
+              >
+                {cancel.isPending ? 'Cancelling…' : 'Cancel order'}
               </button>
             )}
 

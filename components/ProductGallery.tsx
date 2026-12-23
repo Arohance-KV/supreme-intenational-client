@@ -56,6 +56,13 @@ export default function ProductGallery({
     <div className="flex w-full flex-col gap-3 lg:flex-row-reverse lg:gap-4">
       {/* Full-bleed on phones: the page gutter is cancelled so the photo meets the screen edges. */}
       <div className="group relative -mx-4 min-w-0 flex-1 sm:mx-0">
+        {/* Phones: carry the tile colour up behind the floating site header (rendered above
+            this page), so the nav sits on the photo's ground instead of a white strip. */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 bottom-[calc(100%-1px)] h-40 sm:hidden ${count > 0 ? TILE : ''}`}
+          style={count > 0 ? undefined : { background: tint }}
+        />
         {count > 0 ? (
           <div className={`relative aspect-square w-full overflow-hidden sm:rounded-[24px] ${TILE}`}>
             <div

@@ -98,8 +98,9 @@ export default function EmployeeCheckoutPage() {
       // Razorpay flow
       const loaded = await loadRazorpay();
       if (!loaded) {
-        setError('Failed to load payment gateway. Please check your internet connection and try again.');
-        setSubmitting(false);
+        // The order exists and holds the wallet credits: it can be paid or cancelled from its page.
+        setOrderPlaced(true);
+        router.push('/employee/orders/' + result.orderId);
         return;
       }
 
@@ -114,7 +115,12 @@ export default function EmployeeCheckoutPage() {
           setOrderPlaced(true);
           // Confirm immediately from the browser; the webhook is the backstop if this fails.
           try {
-            await verifyPayment.mutateAsync({ orderId: result.orderId, payment: r });
+            const order = await verifyPayment.mutateAsync({ orderId: result.orderId, payment: r });
+            if (order.status === 'cancelled') {
+              // Paid after the order was closed: the order page explains the refund.
+              router.push('/employee/orders/' + result.orderId);
+              return;
+            }
           } catch {
             // ignore: the order page polls and the webhook will confirm
           }

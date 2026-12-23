@@ -90,7 +90,8 @@ export default function SignupPage() {
 
           <div>
             <label htmlFor="password" className={label}>Password</label>
-            <input id="password" name="password" type="password" required value={form.password} onChange={handleChange} className={input} placeholder="••••••••" />
+            <input id="password" name="password" type="password" required minLength={8} aria-describedby="password-hint" value={form.password} onChange={handleChange} className={input} placeholder="••••••••" />
+            <p id="password-hint" className="mt-1.5 text-xs text-slate">At least 8 characters</p>
           </div>
 
           <div className="grid grid-cols-3 gap-3">

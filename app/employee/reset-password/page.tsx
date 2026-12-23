@@ -59,11 +59,14 @@ function ResetPasswordForm() {
             id="password"
             type="password"
             required
+            minLength={8}
+            aria-describedby="password-hint"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className={input}
             placeholder="••••••••"
           />
+          <p id="password-hint" className="mt-1.5 text-xs text-slate">At least 8 characters</p>
         </div>
 
         <div>

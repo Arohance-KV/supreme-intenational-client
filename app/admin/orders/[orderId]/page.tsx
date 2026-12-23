@@ -29,13 +29,14 @@ function formatDate(s: unknown): string {
   });
 }
 
-// Allowed forward transitions matching server-side validTransitions map
+// Allowed forward transitions matching server-side validTransitions map, except
+// delivered → refunded, which has its own button below because it sends money back
 const NEXT_STATUSES: Record<OrderStatus, OrderStatus[]> = {
   pending:    ['confirmed', 'cancelled'],
   confirmed:  ['processing', 'cancelled'],
   processing: ['shipped'],
   shipped:    ['delivered'],
-  delivered:  ['refunded'],
+  delivered:  [],
   cancelled:  [],
   refunded:   [],
 };
@@ -91,7 +92,14 @@ export default function AdminOrderDetailPage({
 
   const nextStatuses = NEXT_STATUSES[order.status] ?? [];
   const canRefund =
-    order.payment?.status === 'paid' && order.status === 'delivered';
+    order.payment?.status === 'paid' &&
+    (order.status === 'delivered' || (order.status === 'cancelled' && order.payment.gateway !== 'wallet'));
+  const walletDue = order.walletRefundedAt ? 0 : order.walletApplied ?? 0;
+  const gatewayDue = order.payment?.gateway === 'wallet' ? 0 : order.billing.total - (order.walletApplied ?? 0);
+  const refundParts = [
+    gatewayDue > 0 && `${inr(gatewayDue)} to the original payment method through Razorpay`,
+    walletDue > 0 && `${inr(walletDue)} to the employee's wallet`,
+  ].filter(Boolean).join(' and ');
 
   async function handleStatusChange() {
     if (!pendingStatus) return;
@@ -118,7 +126,7 @@ export default function AdminOrderDetailPage({
   async function handleRefund() {
     const confirmed = await confirm({
       title: 'Initiate refund',
-      message: `Initiate refund for order ${order!.orderId}? This action cannot be undone.`,
+      message: `Refund order ${order!.orderId}? This sends ${refundParts}. This action cannot be undone.`,
       confirmLabel: 'Initiate refund',
       tone: 'danger',
     });
@@ -445,7 +453,8 @@ export default function AdminOrderDetailPage({
               {refundOrder.isPending ? 'Initiating Refund…' : 'Initiate Refund'}
             </button>
             <p className="mt-1 text-xs text-muted">
-              Marks the order as refunded. Payment gateway refund requires manual follow-up.
+              {order.status === 'cancelled' && 'This order was cancelled after payment and has not been refunded. '}
+              Sends {refundParts}.
             </p>
           </div>
         )}

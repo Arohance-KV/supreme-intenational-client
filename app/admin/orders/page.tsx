@@ -154,6 +154,9 @@ function OrdersTable() {
               </div>
               <div>
                 <StatusChip status={order.status} />
+                {order.status === 'cancelled' && order.payment?.status === 'paid' && order.payment.gateway !== 'wallet' && (
+                  <span className="ml-2 whitespace-nowrap text-xs font-semibold text-red-700">Refund due</span>
+                )}
               </div>
               <span className="text-sm font-semibold text-ink">
                 {inr(order.billing?.total)}

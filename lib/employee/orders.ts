@@ -39,6 +39,7 @@ export interface OrderDetail {
   items: OrderItem[];
   billing: OrderBilling;
   walletApplied?: number;
+  walletRefundedAt?: string | null;
   payment: OrderPayment;
   createdAt?: string;
 }
@@ -117,6 +118,24 @@ export function useRetryPayment() {
       }),
     onSuccess: (_data, { orderId }) => {
       queryClient.invalidateQueries({ queryKey: ['employee', 'order', orderId] });
+    },
+  });
+}
+
+export function useCancelOrder() {
+  const queryClient = useQueryClient();
+  return useMutation<OrderDetail, Error, { orderId: string }>({
+    mutationFn: ({ orderId }) =>
+      apiFetch<OrderDetail>(`/employee/orders/${orderId}/cancel`, {
+        method: 'POST',
+        tokenKey: 'employeeToken',
+      }),
+    // Settled, not success: a refused cancel means the order changed, so refetch it too.
+    onSettled: (_data, _err, { orderId }) => {
+      queryClient.invalidateQueries({ queryKey: ['employee', 'order', orderId] });
+      queryClient.invalidateQueries({ queryKey: ['employee', 'orders'] });
+      queryClient.invalidateQueries({ queryKey: ['employee', 'wallet'] });
+      queryClient.invalidateQueries({ queryKey: ['employee', 'wallet-ledger'] });
     },
   });
 }

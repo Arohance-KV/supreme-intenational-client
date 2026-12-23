@@ -105,6 +105,9 @@ export default async function ProductPage({ params }: PageProps) {
   return (
     // overflow-x-clip (not hidden) keeps the sticky columns working.
     <main className="font-display relative min-h-screen w-full overflow-x-clip bg-white text-ink selection:bg-[rgba(23,155,142,0.22)]">
+      {/* Fixed page ground behind the site header (rendered outside <main>), as on /products.
+          Without it the header strip shows the body colour, which is black in OS dark mode. */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[-1] bg-white" />
       <TrackView slug={slug} />
 
       <div className="mx-auto max-w-[1320px] px-4 pb-16 sm:px-6 lg:px-10">

@@ -39,7 +39,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           <img src={blog.coverImage} alt={blog.title} className="mb-8 aspect-video w-full rounded-[18px] border border-white/80 object-cover" />
         )}
 
-        {/* content is admin-authored HTML/plain text (server decodes entities on save) */}
+        {/* content is admin-authored HTML; the API strips scripts before serving it */}
         <div
           className="prose-blog pb-16 text-[16px] leading-[1.75] text-body [&_a]:text-indigo [&_h2]:mt-8 [&_h2]:text-[24px] [&_h2]:font-extrabold [&_h3]:mt-6 [&_h3]:text-[20px] [&_h3]:font-bold [&_img]:my-6 [&_img]:rounded-[14px] [&_li]:mb-1.5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6"
           dangerouslySetInnerHTML={{ __html: blog.content || '' }}

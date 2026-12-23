@@ -84,3 +84,20 @@ export function useSignup() {
     },
   });
 }
+
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (body: { email: string }) =>
+      apiFetch<boolean>('/auth/reset-password', { method: 'POST', body }),
+  });
+}
+
+export function useResetPassword() {
+  const { logout } = useAuth();
+  return useMutation({
+    mutationFn: ({ token, password }: { token: string; password: string }) =>
+      apiFetch<boolean>(`/auth/reset-password/${encodeURIComponent(token)}`, { method: 'PATCH', body: { password } }),
+    // The server ended every session, so drop the signed-in state in this browser too.
+    onSuccess: () => logout(),
+  });
+}
