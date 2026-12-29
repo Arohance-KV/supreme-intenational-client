@@ -75,6 +75,23 @@ export function getProducts(
   );
 }
 
+// Type-ahead for the search box: the first few products whose name contains `term`
+// (the listing's `search` is a case-insensitive substring match, unlike /catalog/search,
+// which matches whole words only), within `categories` when given.
+export async function searchSuggestions(
+  term: string,
+  categories: string[],
+  signal: AbortSignal,
+  limit = 6,
+): Promise<{ products: Product[]; total: number }> {
+  const p = new URLSearchParams({ search: term, limit: String(limit) });
+  categories.forEach((c) => p.append('category', c));
+  const res = await fetch(`${API_URL}/catalog/products?${p}`, { signal });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json || json.success === false) throw new ApiError(json?.message ?? 'Search failed', res.status);
+  return { products: json.data.products, total: json.data.pagination.total };
+}
+
 export interface AttributeValue {
   _id: string;
   slug: string;

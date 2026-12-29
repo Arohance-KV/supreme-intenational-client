@@ -1,8 +1,8 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import {
   DISPLAY_PARAMS,
-  formatInr,
   getAttributes,
   getBestsellers,
   getCategories,
@@ -13,16 +13,19 @@ import {
   type Pagination,
   type Product,
 } from '@/lib/catalog';
+import { appliedFilters, canonicalQuery, queryString, readList, settle, toApiParams, writeList, type FilterLabels } from '@/lib/catalogParams';
 import DcFooter from '@/components/DcFooter';
+import AppliedFilters from '@/components/catalog/AppliedFilters';
 import CatalogCard from '@/components/catalog/CatalogCard';
 import CatalogFilters from '@/components/catalog/CatalogFilters';
 import CatalogResults from '@/components/catalog/CatalogResults';
 import CatalogSearch from '@/components/catalog/CatalogSearch';
 import CategoryPills from '@/components/catalog/CategoryPills';
 import CategoryTiles from '@/components/catalog/CategoryTiles';
+import { CatalogUrlProvider } from '@/components/catalog/CatalogUrl';
 import GenerateCatalogueButton from '@/components/catalog/GenerateCatalogueButton';
 import { MobileSortFilterBar, SortSelect } from '@/components/catalog/SortControls';
-import { BUDGETS, CloseIcon } from '@/components/catalog/visuals';
+import { BUDGETS } from '@/components/catalog/visuals';
 
 // Two states, from the products-page design:
 //   browse  (no filters in the URL): category tiles, budget chips, product shelves
@@ -60,15 +63,6 @@ async function withCounts(categories: Category[]): Promise<CategoryWithCount[]> 
   return categories.map((c, i) => ({ ...c, count: counts[i] }));
 }
 
-function priceLabel(min?: number, max?: number) {
-  const span = BUDGETS.findIndex((b) => (b.min ?? undefined) === min);
-  const end = BUDGETS.findIndex((b) => (b.max ?? undefined) === max);
-  if (span !== -1 && end !== -1 && span === end) return BUDGETS[span].label;
-  if (min !== undefined && max !== undefined) return `${formatInr(min)} – ${formatInr(max)}`;
-  if (max !== undefined) return `Under ${formatInr(max)}`;
-  return `${formatInr(min ?? 0)} +`;
-}
-
 export default async function ProductsPage({ searchParams }: PageProps) {
   const sp = await searchParams;
   const url = new URLSearchParams();
@@ -76,6 +70,10 @@ export default async function ProductsPage({ searchParams }: PageProps) {
     if (Array.isArray(value)) value.forEach((v) => url.append(key, v));
     else if (typeof value === 'string') url.append(key, value);
   }
+  // Old links repeat list keys (?category=a&category=b), which the client router can't tell
+  // apart from ?category=b (see lib/catalogParams). Move them to the comma form first.
+  const canonical = canonicalQuery(url);
+  if (canonical !== null) redirect('/products?' + canonical);
 
   const isBrowse = [...url.keys()].every((k) => k === 'view');
   const categories = await withCounts(await getCategories().catch(() => [] as Category[]));
@@ -188,14 +186,12 @@ async function BrowseView({ categories }: { categories: CategoryWithCount[] }) {
 // ─────────────────────────────── Results ───────────────────────────────
 
 async function ResultsView({ url, categories }: { url: URLSearchParams; categories: CategoryWithCount[] }) {
-  const selected = url.getAll('category');
+  const selected = readList(url, 'category');
   const search = url.get('search') ?? '';
-  const minPrice = url.get('minPrice') ? Number(url.get('minPrice')) : undefined;
-  const maxPrice = url.get('maxPrice') ? Number(url.get('maxPrice')) : undefined;
   const layout = url.get('view') === 'list' ? 'list' : 'grid';
 
-  const api = new URLSearchParams(url);
-  DISPLAY_PARAMS.forEach((k) => api.delete(k));
+  // The API takes list filters as repeated keys (?category=a&category=b).
+  const api = toApiParams(url);
   api.delete('page');
   if (!api.has('limit')) api.set('limit', PAGE_SIZE);
   const qs = api.toString();
@@ -213,52 +209,30 @@ async function ResultsView({ url, categories }: { url: URLSearchParams; categori
 
   // URL helpers. A link that would leave no filters keeps ?all=1, so it stays on results.
   const toHref = (p: URLSearchParams) => {
-    p.delete('page');
-    if ([...p.keys()].some((k) => !DISPLAY_PARAMS.has(k))) p.delete('all');
-    else p.set('all', '1');
-    return '/products?' + p.toString();
-  };
-  const without = (key: string, value?: string) => {
-    const p = new URLSearchParams(url);
-    if (value === undefined) p.delete(key);
-    else {
-      const rest = p.getAll(key).filter((v) => v !== value);
-      p.delete(key);
-      rest.forEach((v) => p.append(key, v));
-    }
-    return p;
+    settle(p);
+    return '/products?' + queryString(p);
   };
   // Category switch keeps search, price, sort and view; attribute filters are category-scoped.
   const categoryHref = (slug: string | null) => {
     const p = new URLSearchParams();
     for (const [k, v] of url) if (CORE_KEYS.has(k) && k !== 'category' && k !== 'all') p.append(k, v);
-    if (slug) p.set('category', slug);
+    if (slug) writeList(p, 'category', [slug]);
     return toHref(p);
   };
   const viewHref = (v: 'grid' | 'list') => {
     const p = new URLSearchParams(url);
     if (v === 'list') p.set('view', 'list'); else p.delete('view');
     p.delete('page');
-    return '/products?' + p.toString();
+    return '/products?' + queryString(p);
   };
 
-  // Applied-filter chips, each linking to the URL without it.
-  const chips: { label: string; href: string }[] = [];
-  for (const slug of selected) chips.push({ label: nameOf.get(slug) ?? slug, href: toHref(without('category', slug)) });
-  if (search) chips.push({ label: `“${search}”`, href: toHref(without('search')) });
-  if (minPrice !== undefined || maxPrice !== undefined) {
-    const p = without('minPrice');
-    p.delete('maxPrice');
-    chips.push({ label: priceLabel(minPrice, maxPrice), href: toHref(p) });
-  }
-  for (const key of new Set(url.keys())) {
-    if (CORE_KEYS.has(key)) continue;
-    const attr = attributes.find((a) => a.slug === key);
-    for (const v of url.getAll(key)) {
-      const label = attr?.values.find((x) => x.slug === v)?.label ?? v.replace(/-/g, ' ');
-      chips.push({ label, href: toHref(without(key, v)) });
-    }
-  }
+  // Applied filters. The chips themselves render on the client (AppliedFilters) so they move
+  // with the sidebar's ticks; the server only needs the count.
+  const labels: FilterLabels = {
+    categories: Object.fromEntries(categories.map((c) => [c.slug, c.name])),
+    attributes: Object.fromEntries(attributes.map((a) => [a.slug, Object.fromEntries(a.values.map((v) => [v.slug, v.label]))])),
+  };
+  const chips = appliedFilters(url, labels);
   const view = url.get('view');
   const clearHref = '/products?all=1' + (view ? `&view=${view}` : '');
 
@@ -272,7 +246,7 @@ async function ResultsView({ url, categories }: { url: URLSearchParams; categori
   const filterData = { categories: shown.map(({ name, slug, count }) => ({ name, slug, count })), attributes: activeAttrs, bounds };
 
   return (
-    <>
+    <CatalogUrlProvider>
       <div className="relative z-[1] mx-auto flex max-w-[1440px] flex-col gap-3.5 px-4 pb-10 pt-4 sm:px-6 lg:gap-4 lg:px-8 lg:pt-[18px]">
         <nav aria-label="Breadcrumb" className="hidden gap-2 text-[12.5px] text-slate sm:flex">
           <Link href="/" className="text-slate no-underline hover:text-indigo">Home</Link>
@@ -308,22 +282,7 @@ async function ResultsView({ url, categories }: { url: URLSearchParams; categori
           <section aria-label="Results" className="flex min-w-0 flex-1 flex-col gap-4">
             <div className={`${chips.length ? 'flex' : 'hidden lg:flex'} items-center gap-2.5`}>
               <div className="-mx-4 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
-                {chips.map((c) => (
-                  <Link
-                    key={c.href + c.label}
-                    href={c.href}
-                    aria-label={`Remove filter ${c.label}`}
-                    className="inline-flex h-[34px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#e8e9f6] pl-3.5 pr-2.5 text-[12.5px] font-semibold text-indigo no-underline transition-colors hover:bg-[#dcdef2]"
-                  >
-                    {c.label}
-                    <CloseIcon />
-                  </Link>
-                ))}
-                {chips.length > 0 && (
-                  <Link href={clearHref} className="hidden px-1 py-[7px] text-[12.5px] font-bold text-[#0f7c72] no-underline hover:text-indigo lg:inline">
-                    Clear all
-                  </Link>
-                )}
+                <AppliedFilters labels={labels} />
               </div>
               <div className="ml-auto hidden shrink-0 items-center gap-2.5 lg:flex">
                 <SortSelect />
@@ -364,6 +323,6 @@ async function ResultsView({ url, categories }: { url: URLSearchParams; categori
       </div>
 
       <MobileSortFilterBar filterCount={chips.length} {...filterData} />
-    </>
+    </CatalogUrlProvider>
   );
 }

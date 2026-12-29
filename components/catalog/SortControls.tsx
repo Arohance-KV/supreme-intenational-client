@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { DISPLAY_PARAMS, type Attribute } from '@/lib/catalog';
+import { type Attribute } from '@/lib/catalog';
 import CatalogFilters from './CatalogFilters';
+import { useCatalogUrl } from './CatalogUrl';
 
 export const SORTS = [
   { value: '', label: 'Relevance' },
@@ -13,17 +13,9 @@ export const SORTS = [
 ];
 
 function useSort() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const sort = searchParams.get('sort') ?? '';
-  const setSort = (v: string) => {
-    const p = new URLSearchParams(searchParams.toString());
-    p.delete('page');
-    if (v) p.set('sort', v); else p.delete('sort');
-    // Nothing left but display params: stay on results instead of the browse view.
-    if (![...p.keys()].some((k) => !DISPLAY_PARAMS.has(k))) p.set('all', '1');
-    router.push('/products?' + p.toString());
-  };
+  const { params, update } = useCatalogUrl();
+  const sort = params.get('sort') ?? '';
+  const setSort = (v: string) => update((p) => { if (v) p.set('sort', v); else p.delete('sort'); });
   return [sort, setSort] as const;
 }
 

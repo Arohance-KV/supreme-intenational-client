@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { DISPLAY_PARAMS, type Attribute, type AttributeValue } from '@/lib/catalog';
+import { readList, toggleInList } from '@/lib/catalogParams';
+import { useCatalogUrl } from './CatalogUrl';
 import { BUDGETS } from './visuals';
 
 const NON_FILTER_KEYS = new Set(['sort', 'page', 'limit', ...DISPLAY_PARAMS]);
@@ -34,15 +35,15 @@ const checkboxCls = 'm-0 h-4 w-4 shrink-0 cursor-pointer accent-indigo';
 const linkBtnCls = 'cursor-pointer border-0 bg-transparent px-0 py-1.5 text-[12.5px] font-bold';
 
 // Filter sidebar of the results view (also the mobile filter sheet). Option data
-// comes from the server page; the current selection is read from the URL.
+// comes from the server page; the selection is the shared optimistic URL, so a tick shows
+// at once and quick successive ticks build on each other.
 export default function CatalogFilters({ categories, attributes, bounds }: {
   categories: { name: string; slug: string; count?: number }[];
   attributes: Attribute[];
   bounds: { min: number; max: number } | null;
 }) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const selectedCats = searchParams.getAll('category');
+  const { params: searchParams, update, replace } = useCatalogUrl();
+  const selectedCats = readList(searchParams, 'category');
   const urlMin = searchParams.get('minPrice') ?? '';
   const urlMax = searchParams.get('maxPrice') ?? '';
 
@@ -62,25 +63,12 @@ export default function CatalogFilters({ categories, attributes, bounds }: {
 
   const hasFilters = [...searchParams.keys()].some((k) => !NON_FILTER_KEYS.has(k));
 
-  function push(mutate: (p: URLSearchParams) => void) {
-    const p = new URLSearchParams(searchParams.toString());
-    p.delete('page');
-    mutate(p);
-    if ([...p.keys()].some((k) => !DISPLAY_PARAMS.has(k))) p.delete('all');
-    else p.set('all', '1'); // nothing left: stay on results, don't fall back to browse
-    router.push('/products?' + p.toString());
-  }
-
   function toggle(key: string, value: string) {
-    push((p) => {
-      const cur = p.getAll(key);
-      p.delete(key);
-      (cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value]).forEach((v) => p.append(key, v));
-    });
+    update((p) => toggleInList(p, key, value));
   }
 
   function setPrice(min: number | undefined, max: number | undefined) {
-    push((p) => {
+    update((p) => {
       if (min && min > 0) p.set('minPrice', String(min)); else p.delete('minPrice');
       if (max !== undefined && Number.isFinite(max)) p.set('maxPrice', String(max)); else p.delete('maxPrice');
     });
@@ -88,7 +76,7 @@ export default function CatalogFilters({ categories, attributes, bounds }: {
 
   function clearAll() {
     const view = searchParams.get('view');
-    router.push('/products?all=1' + (view ? `&view=${view}` : ''));
+    replace('all=1' + (view ? `&view=${view}` : ''));
   }
 
   // ── Budget chips: a contiguous span of presets that maps onto min/max ──
@@ -241,7 +229,7 @@ export default function CatalogFilters({ categories, attributes, bounds }: {
       {attributes.map((attr) => {
         const values = attr.values.filter((v) => v.isActive);
         if (values.length === 0) return null;
-        const chosen = searchParams.getAll(attr.slug);
+        const chosen = readList(searchParams, attr.slug);
         const title = attr.unit ? `${attr.name} (${attr.unit})` : attr.name;
         const kind = /colou?r/i.test(attr.name) ? 'swatch' : attr.unit ? 'chip' : 'check';
 

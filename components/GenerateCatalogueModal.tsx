@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { apiFetch, ApiError } from '@/lib/api';
 import { DISPLAY_PARAMS } from '@/lib/catalog';
+import { isListKey, readList, toApiParams } from '@/lib/catalogParams';
 
 interface CatalogueOptions {
   productCodes: boolean;
@@ -56,7 +57,7 @@ export default function GenerateCatalogueModal({ open, onClose, cartCount }: { o
   // Chips describing the active filters (best-effort labels from the URL).
   const chips = useMemo(() => {
     const out: string[] = [];
-    for (const c of searchParams.getAll('category')) out.push(cap(c));
+    for (const c of readList(searchParams, 'category')) out.push(cap(c));
     const min = searchParams.get('minPrice');
     const max = searchParams.get('maxPrice');
     if (min && max) out.push(`₹${min}–₹${max}`);
@@ -64,7 +65,7 @@ export default function GenerateCatalogueModal({ open, onClose, cartCount }: { o
     else if (min) out.push(`From ₹${min}`);
     for (const key of new Set(searchParams.keys())) {
       if (KNOWN_KEYS.has(key) || DISPLAY_PARAMS.has(key)) continue;
-      for (const v of searchParams.getAll(key)) out.push(cap(v));
+      for (const v of readList(searchParams, key)) out.push(cap(v));
     }
     return out;
   }, [searchParams]);
@@ -73,16 +74,16 @@ export default function GenerateCatalogueModal({ open, onClose, cartCount }: { o
     const f: Record<string, string | string[]> = {};
     for (const key of new Set(searchParams.keys())) {
       if (key === 'sort' || key === 'page' || key === 'limit' || DISPLAY_PARAMS.has(key)) continue;
-      const vals = searchParams.getAll(key);
-      f[key] = vals.length > 1 ? vals : vals[0];
+      // List filters arrive comma-joined (?category=a,b); the server takes an array.
+      const vals = isListKey(key) ? readList(searchParams, key) : [searchParams.get(key) ?? ''];
+      if (vals.length) f[key] = vals.length > 1 ? vals : vals[0];
     }
     return f;
   }, [searchParams]);
 
   const countQs = useMemo(() => {
-    const p = new URLSearchParams(searchParams.toString());
+    const p = toApiParams(searchParams);
     p.delete('page');
-    DISPLAY_PARAMS.forEach((k) => p.delete(k));
     p.set('limit', '1');
     return p.toString();
   }, [searchParams]);
